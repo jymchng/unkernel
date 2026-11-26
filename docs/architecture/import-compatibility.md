@@ -1,6 +1,8 @@
 # Unkernel — Kernel ⇄ Host Import Compatibility
 
-Status: research note. Sources are the repository itself; every claim is
+Status: research note. Section 2 additionally carries a `native status` column
+maintained against `rust/unkernel-wasmer/` (see §7). Sources are the repository
+itself; every claim is
 anchored to a file and line. Where the compiled artifact is mentioned it is
 because it is **missing** (see R1).
 
@@ -49,65 +51,65 @@ wasm `i64`, pointers are `u32` offsets into linear memory), where the
 declaration lives, how many JS files mention the name, and the first JS files
 that do.
 
-| module | import name | kernel declaration (authoritative) | declared at | JS mentions | JS files |
-| --- | --- | --- | --- | --- | --- |
-| `unkernel` | `wasm_cpu_count` | `int wasm_cpu_count(void)` | `0037-wasm-SMP.patch:796` | 2 | `js/core/cpu.ts`, `js/core/kernel.ts` |
-| `unkernel` | `wasm_cpu_start` | `int wasm_cpu_start(int cpu, struct task_struct *idle)` | `0037-wasm-SMP.patch:805` | 2 | `js/core/cpu.ts`, `js/core/kernel.ts` |
-| `unkernel` | `wasm_driver_block_info` | `int wasm_driver_block_info(u32 dev, struct kwblk_info *info)` | `0018-wasm-kwblk-host-backed-block-devices.patch:145` | 1 | `js/core/block.ts` |
-| `unkernel` | `wasm_driver_block_reap` | `<undeclared> wasm_driver_block_reap(?)` | `?` | 1 | `js/core/block.ts` |
-| `unkernel` | `wasm_driver_block_submit` | `int wasm_driver_block_submit(struct kwblk_req *req)` | `0018-wasm-kwblk-host-backed-block-devices.patch:147` | 1 | `js/core/block.ts` |
-| `unkernel` | `wasm_driver_console_size` | `u32 wasm_driver_console_size(void)` | `0016-wasm-add-the-Wasm-WebAssembly-architecture.patch:2659` | 1 | `js/core/kernel.ts` |
-| `unkernel` | `wasm_driver_fb_attach` | `u32 wasm_driver_fb_attach(void *pixels, u32 width, u32 height, u32 stride, u32 format)` | `0020-wasm-kwfb-a-lazy-framebuffer-read-by-the-JavaScript-.patch:166` | 1 | `js/core/display.ts` |
-| `unkernel` | `wasm_driver_fb_init` | `long wasm_driver_fb_init(void)` | `0020-wasm-kwfb-a-lazy-framebuffer-read-by-the-JavaScript-.patch:155` | 1 | `js/core/display.ts` |
-| `unkernel` | `wasm_driver_fb_mode` | `u32 wasm_driver_fb_mode(void)` | `0020-wasm-kwfb-a-lazy-framebuffer-read-by-the-JavaScript-.patch:158` | 1 | `js/core/display.ts` |
-| `unkernel` | `wasm_driver_input_init` | `long wasm_driver_input_init(void)` | `0021-wasm-kwinput-a-keyboard-a-mouse-and-a-tablet-fed-by-.patch:133` | 1 | `js/core/input.ts` |
-| `unkernel` | `wasm_driver_input_read` | `long wasm_driver_input_read(struct kwinput_event *buf, long max)` | `0021-wasm-kwinput-a-keyboard-a-mouse-and-a-tablet-fed-by-.patch:136` | 1 | `js/core/input.ts` |
-| `unkernel` | `wasm_driver_input_state` | `void wasm_driver_input_state(u32 open_mask)` | `0021-wasm-kwinput-a-keyboard-a-mouse-and-a-tablet-fed-by-.patch:139` | 1 | `js/core/input.ts` |
-| `unkernel` | `wasm_driver_net_init` | `long wasm_driver_net_init(u8 *mac)` | `0019-wasm-kwnet-an-Ethernet-device-backed-by-the-JavaScri.patch:90` | 1 | `js/core/kernel.ts` |
-| `unkernel` | `wasm_driver_net_recv` | `long wasm_driver_net_recv(void *buf, size_t max)` | `0019-wasm-kwnet-an-Ethernet-device-backed-by-the-JavaScri.patch:99` | 1 | `js/core/kernel.ts` |
-| `unkernel` | `wasm_driver_net_rx_len` | `long wasm_driver_net_rx_len(void)` | `0019-wasm-kwnet-an-Ethernet-device-backed-by-the-JavaScri.patch:96` | 1 | `js/core/kernel.ts` |
-| `unkernel` | `wasm_driver_net_send` | `long wasm_driver_net_send(const void *buf, size_t len)` | `0019-wasm-kwnet-an-Ethernet-device-backed-by-the-JavaScri.patch:93` | 1 | `js/core/kernel.ts` |
-| `unkernel` | `wasm_driver_shm_attach` | `void wasm_driver_shm_attach(u32 id, u32 flags, u32 gen, u64 size, const u32 *pages, u32 npages)` | `0025-wasm-kwshm-host-access-to-the-pages-of-shmem-files.patch:203` | 1 | `js/core/shm.ts` |
-| `unkernel` | `wasm_driver_shm_detach` | `void wasm_driver_shm_detach(u32 id)` | `0025-wasm-kwshm-host-access-to-the-pages-of-shmem-files.patch:207` | 1 | `js/core/shm.ts` |
-| `unkernel` | `wasm_driver_shm_init` | `int wasm_driver_shm_init(u32 req_size)` | `0025-wasm-kwshm-host-access-to-the-pages-of-shmem-files.patch:193` | 1 | `js/core/shm.ts` |
-| `unkernel` | `wasm_driver_shm_reply` | `void wasm_driver_shm_reply(u32 tag, int result)` | `0025-wasm-kwshm-host-access-to-the-pages-of-shmem-files.patch:210` | 1 | `js/core/shm.ts` |
-| `unkernel` | `wasm_driver_shm_request` | `u32 wasm_driver_shm_request(void *buf, u32 max)` | `0025-wasm-kwshm-host-access-to-the-pages-of-shmem-files.patch:196` | 1 | `js/core/shm.ts` |
-| `unkernel` | `wasm_driver_sound_event` | `void wasm_driver_sound_event(u32 event, u32 rate, u32 channels, u32 format)` | `0023-wasm-kwsnd-ALSA-playback-to-the-JavaScript-host.patch:172` | 1 | `js/core/sound.ts` |
-| `unkernel` | `wasm_driver_sound_init` | `long wasm_driver_sound_init(void)` | `0023-wasm-kwsnd-ALSA-playback-to-the-JavaScript-host.patch:170` | 1 | `js/core/sound.ts` |
-| `unkernel` | `wasm_driver_sound_write` | `long wasm_driver_sound_write(const void *buf, long bytes)` | `0023-wasm-kwsnd-ALSA-playback-to-the-JavaScript-host.patch:175` | 1 | `js/core/sound.ts` |
-| `unkernel` | `wasm_driver_virtio_config` | `void wasm_driver_virtio_config(u32 dev, u32 offset, void *buf, u32 len, u32 write)` | `0026-wasm-kwvirtio-a-virtio-transport-to-the-JavaScript-h.patch:171` | 1 | `js/core/virtio.ts` |
-| `unkernel` | `wasm_driver_virtio_features` | `u64 wasm_driver_virtio_features(u32 dev)` | `0026-wasm-kwvirtio-a-virtio-transport-to-the-JavaScript-h.patch:162` | 1 | `js/core/virtio.ts` |
-| `unkernel` | `wasm_driver_virtio_init` | `int wasm_driver_virtio_init(u32 index)` | `0026-wasm-kwvirtio-a-virtio-transport-to-the-JavaScript-h.patch:159` | 1 | `js/core/virtio.ts` |
-| `unkernel` | `wasm_driver_virtio_interrupt` | `u32 wasm_driver_virtio_interrupt(u32 dev)` | `0026-wasm-kwvirtio-a-virtio-transport-to-the-JavaScript-h.patch:189` | 1 | `js/core/virtio.ts` |
-| `unkernel` | `wasm_driver_virtio_notify` | `void wasm_driver_virtio_notify(u32 dev, u32 index)` | `0026-wasm-kwvirtio-a-virtio-transport-to-the-JavaScript-h.patch:186` | 1 | `js/core/virtio.ts` |
-| `unkernel` | `wasm_driver_virtio_queue_max` | `u32 wasm_driver_virtio_queue_max(u32 dev, u32 index)` | `0026-wasm-kwvirtio-a-virtio-transport-to-the-JavaScript-h.patch:177` | 1 | `js/core/virtio.ts` |
-| `unkernel` | `wasm_driver_virtio_queue_set` | `int wasm_driver_virtio_queue_set(u32 dev, u32 index, u32 num, u64 desc, u64 avail, u64 used)` | `0026-wasm-kwvirtio-a-virtio-transport-to-the-JavaScript-h.patch:183` | 1 | `js/core/virtio.ts` |
-| `unkernel` | `wasm_driver_virtio_set_features` | `int wasm_driver_virtio_set_features(u32 dev, u64 features)` | `0026-wasm-kwvirtio-a-virtio-transport-to-the-JavaScript-h.patch:165` | 1 | `js/core/virtio.ts` |
-| `unkernel` | `wasm_driver_virtio_status` | `void wasm_driver_virtio_status(u32 dev, u32 status)` | `0026-wasm-kwvirtio-a-virtio-transport-to-the-JavaScript-h.patch:174` | 1 | `js/core/virtio.ts` |
-| `unkernel` | `wasm_driver_vsock_init` | `int wasm_driver_vsock_init(u32 guest_cid, u32 rx_max)` | `0024-wasm-kwvsock-an-AF_VSOCK-transport-to-the-JavaScript.patch:141` | 1 | `js/core/vsock.ts` |
-| `unkernel` | `wasm_driver_vsock_keep` | `int wasm_driver_vsock_keep(u32 guest_port, u32 host_port)` | `0028-wasm-kwvsock-reset-connections-after-a-snapshot-rest.patch:145` | 1 | `js/core/vsock.ts` |
-| `unkernel` | `wasm_driver_vsock_recv` | `int wasm_driver_vsock_recv(void *buf, u32 max)` | `0024-wasm-kwvsock-an-AF_VSOCK-transport-to-the-JavaScript.patch:157` | 1 | `js/core/vsock.ts` |
-| `unkernel` | `wasm_driver_vsock_rx_len` | `u32 wasm_driver_vsock_rx_len(void)` | `0024-wasm-kwvsock-an-AF_VSOCK-transport-to-the-JavaScript.patch:151` | 1 | `js/core/vsock.ts` |
-| `unkernel` | `wasm_driver_vsock_send` | `int wasm_driver_vsock_send(const void *hdr, const void *data, u32 len)` | `0024-wasm-kwvsock-an-AF_VSOCK-transport-to-the-JavaScript.patch:148` | 1 | `js/core/vsock.ts` |
-| `unkernel` | `wasm_dump_stacktrace` | `void wasm_dump_stacktrace(char *buffer, unsigned long max_size)` | `0016-wasm-add-the-Wasm-WebAssembly-architecture.patch:2651` | 2 | `js/core/cpu.ts`, `js/core/kernel.ts` |
-| `unkernel` | `wasm_init_flag` | `unsigned long wasm_init_flag(void)` | `0037-wasm-SMP.patch:792` | 2 | `js/core/cpu.ts`, `js/core/kernel.ts` |
-| `unkernel` | `wasm_snapshot_point` | `int wasm_snapshot_point(int result, const char *blocker, const unsigned long *free_map, unsigned long free_bits)` | `0027-wasm-park-every-task-and-resume-it-on-a-fresh-stack-.patch:159` | 1 | `js/core/kernel.ts` |
-| `unkernel` | `wasm_stack_drop` | `void wasm_stack_drop(struct task_struct *task)` | `0037-wasm-SMP.patch:813` | 2 | `js/core/cpu.ts`, `js/core/kernel.ts` |
-| `unkernel` | `wasm_switch_to` | `functype wasm_switch_to(iLONG, iLONG, i32, i32) -> (iLONG)` | `0016-wasm-add-the-Wasm-WebAssembly-architecture.patch:3308` | 2 | `js/core/cpu.ts`, `js/core/kernel.ts` |
-| `wasi_snapshot_preview1` | `args_get` | `int wasi_args_get(u32 argv, u32 argv_buf)` | `0016-wasm-add-the-Wasm-WebAssembly-architecture.patch:2565` | 2 | `js/core/wasi.ts`, `js/core/wasi-program.ts` |
-| `wasi_snapshot_preview1` | `args_sizes_get` | `int wasi_args_sizes_get(u32 argc, u32 argv_buf_size)` | `0016-wasm-add-the-Wasm-WebAssembly-architecture.patch:2564` | 2 | `js/core/wasi.ts`, `js/core/wasi-program.ts` |
-| `wasi_snapshot_preview1` | `clock_time_get` | `int wasi_clock_time_get(u32 id, u64 precision, u32 time)` | `0016-wasm-add-the-Wasm-WebAssembly-architecture.patch:2566` | 4 | `js/core/wasi.ts`, `js/core/cpu.ts`, `js/core/kernel.ts` |
-| `wasi_snapshot_preview1` | `fd_close` | `int wasi_fd_close(u32 fd)` | `0016-wasm-add-the-Wasm-WebAssembly-architecture.patch:2570` | 2 | `js/core/wasi.ts`, `js/core/wasi-program.ts` |
-| `wasi_snapshot_preview1` | `fd_filestat_get` | `int wasi_fd_filestat_get(u32 fd, u32 buf)` | `0016-wasm-add-the-Wasm-WebAssembly-architecture.patch:2571` | 2 | `js/core/wasi.ts`, `js/core/wasi-program.ts` |
-| `wasi_snapshot_preview1` | `fd_prestat_dir_name` | `int wasi_fd_prestat_dir_name(u32 fd, u32 path, u32 path_len)` | `0016-wasm-add-the-Wasm-WebAssembly-architecture.patch:2573` | 2 | `js/core/wasi.ts`, `js/core/wasi-program.ts` |
-| `wasi_snapshot_preview1` | `fd_prestat_get` | `int wasi_fd_prestat_get(u32 fd, u32 buf)` | `0016-wasm-add-the-Wasm-WebAssembly-architecture.patch:2572` | 2 | `js/core/wasi.ts`, `js/core/wasi-program.ts` |
-| `wasi_snapshot_preview1` | `fd_read` | `int wasi_fd_read(u32 fd, u32 iovs, u32 iovs_len, u32 nread)` | `0016-wasm-add-the-Wasm-WebAssembly-architecture.patch:2569` | 2 | `js/core/wasi.ts`, `js/core/wasi-program.ts` |
-| `wasi_snapshot_preview1` | `fd_write` | `int wasi_fd_write(u32 fd, u32 iovs, u32 iovs_len, u32 nwritten)` | `0016-wasm-add-the-Wasm-WebAssembly-architecture.patch:2568` | 3 | `js/core/wasi.ts`, `js/core/cpu.ts`, `js/core/wasi-program.ts` |
-| `wasi_snapshot_preview1` | `path_open` | `int wasi_path_open(u32 fd, u32 dirflags, u32 path, u32 path_len, u32 oflags, u64 fs_rights_base, u64 fs_rights_inheriting, u32 fdflags, u32 opened_fd)` | `0016-wasm-add-the-Wasm-WebAssembly-architecture.patch:2574` | 2 | `js/core/wasi.ts`, `js/core/wasi-program.ts` |
-| `wasi_snapshot_preview1` | `poll_oneoff` | `int wasi_poll_oneoff(u32 in, u32 out, u32 nsubscriptions, u32 nevents)` | `0016-wasm-add-the-Wasm-WebAssembly-architecture.patch:2577` | 2 | `js/core/wasi.ts`, `js/core/wasi-program.ts` |
-| `wasi_snapshot_preview1` | `proc_exit` | `void __noreturn wasi_proc_exit(u32 rval)` | `0016-wasm-add-the-Wasm-WebAssembly-architecture.patch:2579` | 3 | `js/core/wasi.ts`, `js/core/cpu.ts`, `js/core/wasi-program.ts` |
-| `wasi_snapshot_preview1` | `random_get` | `int wasi_random_get(u32 buf, u32 buf_len)` | `0016-wasm-add-the-Wasm-WebAssembly-architecture.patch:2567` | 3 | `js/core/wasi.ts`, `js/core/cpu.ts`, `js/core/wasi-program.ts` |
-| `wasi_snapshot_preview1` | `sched_yield` | `int wasi_sched_yield(void)` | `0016-wasm-add-the-Wasm-WebAssembly-architecture.patch:2578` | 3 | `js/core/wasi.ts`, `js/core/cpu.ts`, `js/core/wasi-program.ts` |
+| module | import name | kernel declaration (authoritative) | declared at | JS mentions | JS files | native status |
+| --- | --- | --- | --- | --- | --- | --- |
+| `unkernel` | `wasm_cpu_count` | `int wasm_cpu_count(void)` | `0037-wasm-SMP.patch:796` | 2 | `js/core/cpu.ts`, `js/core/kernel.ts` | `not implemented` |
+| `unkernel` | `wasm_cpu_start` | `int wasm_cpu_start(int cpu, struct task_struct *idle)` | `0037-wasm-SMP.patch:805` | 2 | `js/core/cpu.ts`, `js/core/kernel.ts` | `not implemented` |
+| `unkernel` | `wasm_driver_block_info` | `int wasm_driver_block_info(u32 dev, struct kwblk_info *info)` | `0018-wasm-kwblk-host-backed-block-devices.patch:145` | 1 | `js/core/block.ts` | `implemented` |
+| `unkernel` | `wasm_driver_block_reap` | `<undeclared> wasm_driver_block_reap(?)` | `?` | 1 | `js/core/block.ts` | `implemented` |
+| `unkernel` | `wasm_driver_block_submit` | `int wasm_driver_block_submit(struct kwblk_req *req)` | `0018-wasm-kwblk-host-backed-block-devices.patch:147` | 1 | `js/core/block.ts` | `implemented` |
+| `unkernel` | `wasm_driver_console_size` | `u32 wasm_driver_console_size(void)` | `0016-wasm-add-the-Wasm-WebAssembly-architecture.patch:2659` | 1 | `js/core/kernel.ts` | `implemented` |
+| `unkernel` | `wasm_driver_fb_attach` | `u32 wasm_driver_fb_attach(void *pixels, u32 width, u32 height, u32 stride, u32 format)` | `0020-wasm-kwfb-a-lazy-framebuffer-read-by-the-JavaScript-.patch:166` | 1 | `js/core/display.ts` | `implemented` |
+| `unkernel` | `wasm_driver_fb_init` | `long wasm_driver_fb_init(void)` | `0020-wasm-kwfb-a-lazy-framebuffer-read-by-the-JavaScript-.patch:155` | 1 | `js/core/display.ts` | `implemented` |
+| `unkernel` | `wasm_driver_fb_mode` | `u32 wasm_driver_fb_mode(void)` | `0020-wasm-kwfb-a-lazy-framebuffer-read-by-the-JavaScript-.patch:158` | 1 | `js/core/display.ts` | `implemented` |
+| `unkernel` | `wasm_driver_input_init` | `long wasm_driver_input_init(void)` | `0021-wasm-kwinput-a-keyboard-a-mouse-and-a-tablet-fed-by-.patch:133` | 1 | `js/core/input.ts` | `implemented` |
+| `unkernel` | `wasm_driver_input_read` | `long wasm_driver_input_read(struct kwinput_event *buf, long max)` | `0021-wasm-kwinput-a-keyboard-a-mouse-and-a-tablet-fed-by-.patch:136` | 1 | `js/core/input.ts` | `implemented` |
+| `unkernel` | `wasm_driver_input_state` | `void wasm_driver_input_state(u32 open_mask)` | `0021-wasm-kwinput-a-keyboard-a-mouse-and-a-tablet-fed-by-.patch:139` | 1 | `js/core/input.ts` | `implemented` |
+| `unkernel` | `wasm_driver_net_init` | `long wasm_driver_net_init(u8 *mac)` | `0019-wasm-kwnet-an-Ethernet-device-backed-by-the-JavaScri.patch:90` | 1 | `js/core/kernel.ts` | `implemented` |
+| `unkernel` | `wasm_driver_net_recv` | `long wasm_driver_net_recv(void *buf, size_t max)` | `0019-wasm-kwnet-an-Ethernet-device-backed-by-the-JavaScri.patch:99` | 1 | `js/core/kernel.ts` | `implemented` |
+| `unkernel` | `wasm_driver_net_rx_len` | `long wasm_driver_net_rx_len(void)` | `0019-wasm-kwnet-an-Ethernet-device-backed-by-the-JavaScri.patch:96` | 1 | `js/core/kernel.ts` | `implemented` |
+| `unkernel` | `wasm_driver_net_send` | `long wasm_driver_net_send(const void *buf, size_t len)` | `0019-wasm-kwnet-an-Ethernet-device-backed-by-the-JavaScri.patch:93` | 1 | `js/core/kernel.ts` | `implemented` |
+| `unkernel` | `wasm_driver_shm_attach` | `void wasm_driver_shm_attach(u32 id, u32 flags, u32 gen, u64 size, const u32 *pages, u32 npages)` | `0025-wasm-kwshm-host-access-to-the-pages-of-shmem-files.patch:203` | 1 | `js/core/shm.ts` | `implemented` |
+| `unkernel` | `wasm_driver_shm_detach` | `void wasm_driver_shm_detach(u32 id)` | `0025-wasm-kwshm-host-access-to-the-pages-of-shmem-files.patch:207` | 1 | `js/core/shm.ts` | `implemented` |
+| `unkernel` | `wasm_driver_shm_init` | `int wasm_driver_shm_init(u32 req_size)` | `0025-wasm-kwshm-host-access-to-the-pages-of-shmem-files.patch:193` | 1 | `js/core/shm.ts` | `implemented` |
+| `unkernel` | `wasm_driver_shm_reply` | `void wasm_driver_shm_reply(u32 tag, int result)` | `0025-wasm-kwshm-host-access-to-the-pages-of-shmem-files.patch:210` | 1 | `js/core/shm.ts` | `implemented` |
+| `unkernel` | `wasm_driver_shm_request` | `u32 wasm_driver_shm_request(void *buf, u32 max)` | `0025-wasm-kwshm-host-access-to-the-pages-of-shmem-files.patch:196` | 1 | `js/core/shm.ts` | `implemented` |
+| `unkernel` | `wasm_driver_sound_event` | `void wasm_driver_sound_event(u32 event, u32 rate, u32 channels, u32 format)` | `0023-wasm-kwsnd-ALSA-playback-to-the-JavaScript-host.patch:172` | 1 | `js/core/sound.ts` | `implemented` |
+| `unkernel` | `wasm_driver_sound_init` | `long wasm_driver_sound_init(void)` | `0023-wasm-kwsnd-ALSA-playback-to-the-JavaScript-host.patch:170` | 1 | `js/core/sound.ts` | `implemented` |
+| `unkernel` | `wasm_driver_sound_write` | `long wasm_driver_sound_write(const void *buf, long bytes)` | `0023-wasm-kwsnd-ALSA-playback-to-the-JavaScript-host.patch:175` | 1 | `js/core/sound.ts` | `implemented` |
+| `unkernel` | `wasm_driver_virtio_config` | `void wasm_driver_virtio_config(u32 dev, u32 offset, void *buf, u32 len, u32 write)` | `0026-wasm-kwvirtio-a-virtio-transport-to-the-JavaScript-h.patch:171` | 1 | `js/core/virtio.ts` | `implemented` |
+| `unkernel` | `wasm_driver_virtio_features` | `u64 wasm_driver_virtio_features(u32 dev)` | `0026-wasm-kwvirtio-a-virtio-transport-to-the-JavaScript-h.patch:162` | 1 | `js/core/virtio.ts` | `implemented` |
+| `unkernel` | `wasm_driver_virtio_init` | `int wasm_driver_virtio_init(u32 index)` | `0026-wasm-kwvirtio-a-virtio-transport-to-the-JavaScript-h.patch:159` | 1 | `js/core/virtio.ts` | `implemented` |
+| `unkernel` | `wasm_driver_virtio_interrupt` | `u32 wasm_driver_virtio_interrupt(u32 dev)` | `0026-wasm-kwvirtio-a-virtio-transport-to-the-JavaScript-h.patch:189` | 1 | `js/core/virtio.ts` | `implemented` |
+| `unkernel` | `wasm_driver_virtio_notify` | `void wasm_driver_virtio_notify(u32 dev, u32 index)` | `0026-wasm-kwvirtio-a-virtio-transport-to-the-JavaScript-h.patch:186` | 1 | `js/core/virtio.ts` | `implemented` |
+| `unkernel` | `wasm_driver_virtio_queue_max` | `u32 wasm_driver_virtio_queue_max(u32 dev, u32 index)` | `0026-wasm-kwvirtio-a-virtio-transport-to-the-JavaScript-h.patch:177` | 1 | `js/core/virtio.ts` | `implemented` |
+| `unkernel` | `wasm_driver_virtio_queue_set` | `int wasm_driver_virtio_queue_set(u32 dev, u32 index, u32 num, u64 desc, u64 avail, u64 used)` | `0026-wasm-kwvirtio-a-virtio-transport-to-the-JavaScript-h.patch:183` | 1 | `js/core/virtio.ts` | `implemented` |
+| `unkernel` | `wasm_driver_virtio_set_features` | `int wasm_driver_virtio_set_features(u32 dev, u64 features)` | `0026-wasm-kwvirtio-a-virtio-transport-to-the-JavaScript-h.patch:165` | 1 | `js/core/virtio.ts` | `implemented` |
+| `unkernel` | `wasm_driver_virtio_status` | `void wasm_driver_virtio_status(u32 dev, u32 status)` | `0026-wasm-kwvirtio-a-virtio-transport-to-the-JavaScript-h.patch:174` | 1 | `js/core/virtio.ts` | `implemented` |
+| `unkernel` | `wasm_driver_vsock_init` | `int wasm_driver_vsock_init(u32 guest_cid, u32 rx_max)` | `0024-wasm-kwvsock-an-AF_VSOCK-transport-to-the-JavaScript.patch:141` | 1 | `js/core/vsock.ts` | `implemented` |
+| `unkernel` | `wasm_driver_vsock_keep` | `int wasm_driver_vsock_keep(u32 guest_port, u32 host_port)` | `0028-wasm-kwvsock-reset-connections-after-a-snapshot-rest.patch:145` | 1 | `js/core/vsock.ts` | `implemented` |
+| `unkernel` | `wasm_driver_vsock_recv` | `int wasm_driver_vsock_recv(void *buf, u32 max)` | `0024-wasm-kwvsock-an-AF_VSOCK-transport-to-the-JavaScript.patch:157` | 1 | `js/core/vsock.ts` | `implemented` |
+| `unkernel` | `wasm_driver_vsock_rx_len` | `u32 wasm_driver_vsock_rx_len(void)` | `0024-wasm-kwvsock-an-AF_VSOCK-transport-to-the-JavaScript.patch:151` | 1 | `js/core/vsock.ts` | `implemented` |
+| `unkernel` | `wasm_driver_vsock_send` | `int wasm_driver_vsock_send(const void *hdr, const void *data, u32 len)` | `0024-wasm-kwvsock-an-AF_VSOCK-transport-to-the-JavaScript.patch:148` | 1 | `js/core/vsock.ts` | `implemented` |
+| `unkernel` | `wasm_dump_stacktrace` | `void wasm_dump_stacktrace(char *buffer, unsigned long max_size)` | `0016-wasm-add-the-Wasm-WebAssembly-architecture.patch:2651` | 2 | `js/core/cpu.ts`, `js/core/kernel.ts` | `implemented` |
+| `unkernel` | `wasm_init_flag` | `unsigned long wasm_init_flag(void)` | `0037-wasm-SMP.patch:792` | 2 | `js/core/cpu.ts`, `js/core/kernel.ts` | `not implemented` |
+| `unkernel` | `wasm_snapshot_point` | `int wasm_snapshot_point(int result, const char *blocker, const unsigned long *free_map, unsigned long free_bits)` | `0027-wasm-park-every-task-and-resume-it-on-a-fresh-stack-.patch:159` | 1 | `js/core/kernel.ts` | `implemented` |
+| `unkernel` | `wasm_stack_drop` | `void wasm_stack_drop(struct task_struct *task)` | `0037-wasm-SMP.patch:813` | 2 | `js/core/cpu.ts`, `js/core/kernel.ts` | `implemented` |
+| `unkernel` | `wasm_switch_to` | `functype wasm_switch_to(iLONG, iLONG, i32, i32) -> (iLONG)` | `0016-wasm-add-the-Wasm-WebAssembly-architecture.patch:3308` | 2 | `js/core/cpu.ts`, `js/core/kernel.ts` | `implemented` |
+| `wasi_snapshot_preview1` | `args_get` | `int wasi_args_get(u32 argv, u32 argv_buf)` | `0016-wasm-add-the-Wasm-WebAssembly-architecture.patch:2565` | 2 | `js/core/wasi.ts`, `js/core/wasi-program.ts` | `implemented` |
+| `wasi_snapshot_preview1` | `args_sizes_get` | `int wasi_args_sizes_get(u32 argc, u32 argv_buf_size)` | `0016-wasm-add-the-Wasm-WebAssembly-architecture.patch:2564` | 2 | `js/core/wasi.ts`, `js/core/wasi-program.ts` | `implemented` |
+| `wasi_snapshot_preview1` | `clock_time_get` | `int wasi_clock_time_get(u32 id, u64 precision, u32 time)` | `0016-wasm-add-the-Wasm-WebAssembly-architecture.patch:2566` | 4 | `js/core/wasi.ts`, `js/core/cpu.ts`, `js/core/kernel.ts` | `implemented` |
+| `wasi_snapshot_preview1` | `fd_close` | `int wasi_fd_close(u32 fd)` | `0016-wasm-add-the-Wasm-WebAssembly-architecture.patch:2570` | 2 | `js/core/wasi.ts`, `js/core/wasi-program.ts` | `implemented` |
+| `wasi_snapshot_preview1` | `fd_filestat_get` | `int wasi_fd_filestat_get(u32 fd, u32 buf)` | `0016-wasm-add-the-Wasm-WebAssembly-architecture.patch:2571` | 2 | `js/core/wasi.ts`, `js/core/wasi-program.ts` | `implemented` |
+| `wasi_snapshot_preview1` | `fd_prestat_dir_name` | `int wasi_fd_prestat_dir_name(u32 fd, u32 path, u32 path_len)` | `0016-wasm-add-the-Wasm-WebAssembly-architecture.patch:2573` | 2 | `js/core/wasi.ts`, `js/core/wasi-program.ts` | `not implemented` |
+| `wasi_snapshot_preview1` | `fd_prestat_get` | `int wasi_fd_prestat_get(u32 fd, u32 buf)` | `0016-wasm-add-the-Wasm-WebAssembly-architecture.patch:2572` | 2 | `js/core/wasi.ts`, `js/core/wasi-program.ts` | `implemented` |
+| `wasi_snapshot_preview1` | `fd_read` | `int wasi_fd_read(u32 fd, u32 iovs, u32 iovs_len, u32 nread)` | `0016-wasm-add-the-Wasm-WebAssembly-architecture.patch:2569` | 2 | `js/core/wasi.ts`, `js/core/wasi-program.ts` | `implemented` |
+| `wasi_snapshot_preview1` | `fd_write` | `int wasi_fd_write(u32 fd, u32 iovs, u32 iovs_len, u32 nwritten)` | `0016-wasm-add-the-Wasm-WebAssembly-architecture.patch:2568` | 3 | `js/core/wasi.ts`, `js/core/cpu.ts`, `js/core/wasi-program.ts` | `implemented` |
+| `wasi_snapshot_preview1` | `path_open` | `int wasi_path_open(u32 fd, u32 dirflags, u32 path, u32 path_len, u32 oflags, u64 fs_rights_base, u64 fs_rights_inheriting, u32 fdflags, u32 opened_fd)` | `0016-wasm-add-the-Wasm-WebAssembly-architecture.patch:2574` | 2 | `js/core/wasi.ts`, `js/core/wasi-program.ts` | `implemented` |
+| `wasi_snapshot_preview1` | `poll_oneoff` | `int wasi_poll_oneoff(u32 in, u32 out, u32 nsubscriptions, u32 nevents)` | `0016-wasm-add-the-Wasm-WebAssembly-architecture.patch:2577` | 2 | `js/core/wasi.ts`, `js/core/wasi-program.ts` | `implemented` |
+| `wasi_snapshot_preview1` | `proc_exit` | `void __noreturn wasi_proc_exit(u32 rval)` | `0016-wasm-add-the-Wasm-WebAssembly-architecture.patch:2579` | 3 | `js/core/wasi.ts`, `js/core/cpu.ts`, `js/core/wasi-program.ts` | `implemented` |
+| `wasi_snapshot_preview1` | `random_get` | `int wasi_random_get(u32 buf, u32 buf_len)` | `0016-wasm-add-the-Wasm-WebAssembly-architecture.patch:2567` | 3 | `js/core/wasi.ts`, `js/core/cpu.ts`, `js/core/wasi-program.ts` | `implemented` |
+| `wasi_snapshot_preview1` | `sched_yield` | `int wasi_sched_yield(void)` | `0016-wasm-add-the-Wasm-WebAssembly-architecture.patch:2578` | 3 | `js/core/wasi.ts`, `js/core/cpu.ts`, `js/core/wasi-program.ts` | `implemented` |
 
 Reading the table:
 
@@ -246,3 +248,44 @@ import. Do not add indexes or tables there without changing the kernel's
 `-Wl`/`--import-memory`-adjacent flags; the kernel module currently owns its own
 memory, and `js/core/kernel.ts:455-457` shows the host explicitly tolerating a
 retry with the other memory type rather than assuming one.
+
+---
+
+## 7. Native status
+
+The `native status` column of §2 is maintained against the crate at
+`rust/unkernel-wasmer/`. Its meaning is narrow and mechanical:
+
+* **`implemented`** — the crate registers that module/name pair in
+  `src/runtime/imports.rs`. Registered means it has real behaviour: there are no
+  stubs. A registered import that has nothing to do (a framebuffer on a machine
+  with no framebuffer) answers with an error such as `-ENODEV`, which is a real
+  answer, not a placeholder.
+* **`not implemented`** — the kernel patch declares the import, but the crate's
+  registry does not provide it. Because instantiation is strict — `verify`
+  walks the module's import list and reports anything unresolved — a module that
+  actually imports one of these fails to load with a named error instead of
+  trapping mid-boot.
+
+Current totals: 57 rows, 53 `implemented`, 4 `not implemented`.
+
+| Import | Why it is not implemented |
+| --- | --- |
+| `wasm_cpu_count` | SMP path (`0037-wasm-SMP.patch`). The native backend is single-threaded and reports one CPU (`--cpus`, default 1). |
+| `wasm_cpu_start` | Same SMP path; there is no second native CPU to start. |
+| `wasm_init_flag` | Declared in `0016`, never imported by the module the crate is built against, and therefore not registered. |
+| `fd_prestat_dir_name` | The crate answers `fd_prestat_get` and `path_open`; the initrd open path does not need the preopened directory's name. |
+
+Two caveats a reader should keep in mind:
+
+1. The column describes **registration**, not fidelity to the JavaScript host.
+   Where a function's behaviour differs, the divergence belongs in
+   `docs/architecture/native-runtime.md` §9 and in the per-function comment in
+   `rust/unkernel-wasmer/src/imports/`, which names the JavaScript line it
+   reproduces.
+2. The column is only as good as the module the crate has been run against. The
+   bundle at `vendor/build/bundle/unkernel.wasm` is not present in every
+   checkout, and `tests/kernel_boot.rs` skips (loudly) when it is missing, so a
+   green test run without a bundle does not prove the column complete. The rows
+   marked `not implemented` were found by comparing this table against the
+   registry, not by observing a failed boot.

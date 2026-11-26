@@ -1,7 +1,10 @@
 # Native runtime: a Rust crate for Unkernel
 
-Status: design (not implemented). Target: `Rust 1.96`, `wasmer 7.5` with feature
-`experimental-async`.
+Status: implemented in `rust/unkernel-wasmer` (crate version `0.1.0`). Built
+against `wasmer =7.5.0` with feature `experimental-async`; the crate declares
+`rust-version = "1.85"`. Sections below that were written as a design are
+annotated in §11 "Implementation status (as built)"; gate evidence lives in
+`docs/architecture/wasmer-async-feasibility.md`.
 
 This document specifies `unkernel-runtime`, a native Rust host for the Unkernel
 guest. It is a *re-implementation*, not a port: the JS runtime
@@ -893,7 +896,7 @@ a test file in §4.
 
 ### 8.1 Table
 
-`docs/architecture/import-compatibility.md` was not present, so the table below
+`docs/architecture/import-compatibility.md` records the same surface, per import, with a native-status column; the table below
 is the authoritative one for this crate and is derived from §2. `suspend`
 mirrors the JS `WebAssembly.Suspending` wrapper; `feature` gates it.
 
@@ -960,3 +963,60 @@ the runtime trapping at 3 a.m.
    (`kernel.ts:1064`), which is meaningful because the guest ran on JS frames.
    Natively the useful analogue is a Wasmer backtrace of the suspended call
    chain; the format the kernel expects in the buffer is not yet specified.
+
+---
+
+## 11. Implementation status (as built)
+
+This section is the ledger between the design above and the code in
+`rust/unkernel-wasmer/`. It does not restate the design; it says, for each
+promise, whether the crate keeps it. Evidence for the gate itself (and the
+experiments behind it) is in `docs/architecture/wasmer-async-feasibility.md`.
+
+### 11.1 What is built
+
+| Design area | Status in the crate | Where |
+| --- | --- | --- |
+| §5.1 Loading and validation | built: modules are built, and `verify` walks the module's import list, reporting anything unresolved. There are no stubs. | `src/runtime/imports.rs` |
+| §5.2 Memory plan | built: guest memory is created from `memory_mib` (default 2048, matching the JS runtime) and every access is bounds-checked against the *current* size. | `src/runtime/config.rs`, `src/memory/guest_memory.rs` |
+| §5.3 Import registry, exact | built: 53 functions registered — 4 `unkernel` (`wasm_switch_to`, `wasm_stack_drop`, `wasm_snapshot_point`, `wasm_dump_stacktrace`), 36 `wasm_driver_*`, 13 `wasi_snapshot_preview1` — plus `env.memory`. | `src/runtime/imports.rs`, `src/imports/` |
+| §5.4 Scheduler, no JSPI | built as designed: one retained future per guest task, polled by a single-threaded driver; `wasm_switch_to` suspends and resumes without any stack-switching code of our own. | `src/scheduler/mod.rs` |
+| §5.6 Events | built: the guest's switch becomes a `Switch` event carrying `next`, `is_new`, `previous_dead` and `wake`; the driver consumes it before polling. | `src/scheduler/events.rs` |
+| §5.7 Store and state ownership | built: one `HostState` shared through `Arc` rather than `FunctionEnv` (the module doc gives the reason). | `src/host/mod.rs` |
+| §5.8 Exit semantics | built: `ExitKind` classifies the guest's outcome (`Halt`, `Panic`, and the trap case), and the CLI returns the guest's exit code. | `src/error.rs`, `src/runtime/kernel.rs` |
+| §5.10 WASI host | built: three suspending functions (`poll_oneoff`, `sched_yield`, `proc_exit`) in the async module; the other ten in the synchronous module. | `src/imports/wasi.rs`, `src/imports/wasi_sync.rs` |
+| §5.11 Errors | built: a single `RuntimeError` with a `Result` alias, including an `invariant` constructor used by the scheduler for its own self-checks. | `src/error.rs` |
+
+### 11.2 What is deferred
+
+| Item | Why it is not built |
+| --- | --- |
+| `wasm_cpu_count`, `wasm_cpu_start` | SMP path (patch `0037`); the crate is single-threaded by design. |
+| `wasm_init_flag` | Declared in patch `0016`, never registered; the module the crate boots does not import it. |
+| `fd_prestat_dir_name` | The initrd open path only needs `fd_prestat_get` and `path_open`. |
+| Snapshot and restore, beyond the no-op | `wasm_snapshot_point` returns `0` ("nothing to commit"), reproducing the JS host's answer when no snapshot was requested. There is **no** `snapshot` cargo feature in `Cargo.toml`, so §5.9 above is design only. |
+| Real device behaviour (`fb`, `net`, `sound`, `vsock`, `block`, `shm`, `jit`) | Registered and deterministic, but inert or pass-through — e.g. `wasm_driver_fb_init` returns `-ENODEV`. A definite answer is what the kernel needs; hardware emulation is out of scope. |
+| Multi-threaded driving | Every test runs `#[tokio::test(flavor = "current_thread")]`; nothing pins the scheduler's behaviour under a multi-threaded runtime. |
+
+### 11.3 What was added that the design did not foresee
+
+* A **CLI** with two subcommands, `run` (boot a module, with `--memory`,
+  `--cpus`, `--append`, `--initrd`, `--interactive`, `--quiet`, `--size`,
+  `--input`, `--timeout`) and `inspect` (validate a module and print its
+  import/export surface, memory type and bundled boot metadata). The design was
+  written as a library only.
+* **Scheduler counters** — `switches`, `yields`, `max_live_tasks` — exposed
+  through the shared state and printed after a run. They exist so the stress
+  experiment and a user's run are measured by the same path.
+* **A WAT fixture harness** with a `trace` import, which is what makes the
+  three-task gate and the 100 000-switch experiment possible without a kernel
+  build (`rust/unkernel-wasmer/tests/harness/mod.rs`).
+
+### 11.4 Where to look for the evidence
+
+`docs/architecture/wasmer-async-feasibility.md` §3–§6 report the four
+experiments (three suspended tasks, 100 000 switches, task destruction, real
+kernel boot), §7 lists findings with the file each one rests on, and §8 lists
+what stays deferred. The boot experiments skip, loudly, when
+`vendor/build/bundle/unkernel.wasm` is absent — so a green `cargo test` in a
+tree without a bundle is not evidence that the kernel boots.

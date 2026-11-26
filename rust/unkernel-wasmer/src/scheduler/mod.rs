@@ -72,6 +72,9 @@ pub struct Scheduler {
     ret_from_fork: Function,
     return_policy: ReturnPolicy,
     tasks: BTreeMap<TaskId, Task>,
+    /// Number of tasks in a non-terminal state; maintained incrementally
+    /// because the switch path is the hottest code in the runtime.
+    live_tasks: u64,
     current: Option<TaskId>,
     notify: Arc<Notify>,
     waker: Waker,
@@ -102,6 +105,7 @@ impl Scheduler {
             ret_from_fork,
             return_policy,
             tasks: BTreeMap::new(),
+            live_tasks: 0,
             current: None,
             notify,
             waker,
@@ -127,7 +131,7 @@ impl Scheduler {
 
     /// Number of tasks that are not in a terminal state.
     pub fn live_tasks(&self) -> usize {
-        self.tasks.values().filter(|t| !t.state.is_terminal()).count()
+        self.live_tasks as usize
     }
 
     /// Snapshot of task states, for diagnostics and tests.
@@ -147,9 +151,10 @@ impl Scheduler {
         self.shared.lock().driver_waker = Some(self.waker.clone());
 
         let start = self.exec_future(self.start.clone(), Vec::new());
-        self.tasks.insert(ROOT_TASK, Task::running(ROOT_TASK, start));
+        self.tasks
+            .insert(ROOT_TASK, Task::running(ROOT_TASK, start));
         self.set_current(Some(ROOT_TASK));
-        self.bump_live_tasks();
+        self.task_started();
 
         loop {
             let exit = self.shared.lock().exit.clone();
@@ -206,10 +211,23 @@ impl Scheduler {
         self.shared.lock().current_task = id;
     }
 
-    fn bump_live_tasks(&self) {
+    /// Record a live task and update the high-water mark.
+    fn task_started(&mut self) {
+        self.live_tasks += 1;
+        let live = self.live_tasks;
         let mut shared = self.shared.lock();
-        let live = self.tasks.values().filter(|t| !t.state.is_terminal()).count() as u64;
         shared.stats.max_live_tasks = shared.stats.max_live_tasks.max(live);
+    }
+
+    /// Record that a task reached a terminal state and is no longer tracked.
+    ///
+    /// The entry is removed: a later switch to the same id must be reported as
+    /// an unknown task rather than silently revived, and the map must not grow
+    /// without bound in a long boot (`churn` workload).
+    fn task_ended(&mut self, id: TaskId) {
+        if self.tasks.remove(&id).is_some() {
+            self.live_tasks = self.live_tasks.saturating_sub(1);
+        }
     }
 
     /// Poll the retained future of `id` without holding any borrow.
@@ -233,8 +251,14 @@ impl Scheduler {
         };
         let waker = self.waker.clone();
         let mut cx = Context::from_waker(&waker);
-        let polled = exec.as_mut().poll(&mut cx);
+        // The task is out of the map while it runs; a panic must not orphan it.
+        let polled =
+            std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| exec.as_mut().poll(&mut cx)));
         self.tasks.insert(id, task);
+        let polled = match polled {
+            Ok(polled) => polled,
+            Err(panic) => std::panic::resume_unwind(panic),
+        };
         match polled {
             Poll::Ready(Ok(_)) => Poll::Ready(Outcome::Finished),
             Poll::Ready(Err(e)) => Poll::Ready(Outcome::Failed(e)),
@@ -288,6 +312,7 @@ impl Scheduler {
             task.exec = None; // drop the coroutine, releasing its stack
             task.wake = None;
         }
+        self.task_ended(id);
     }
 
     /// Destroy a task's retained execution.  Returns `Ok(false)` when the task
@@ -307,7 +332,7 @@ impl Scheduler {
         task.wake = None;
         self.shared.lock().stats.cancellations += 1;
         tracing::debug!(task = id, why, "task destroyed");
-        self.tasks.remove(&id);
+        self.task_ended(id);
         Ok(true)
     }
 
@@ -347,6 +372,21 @@ impl Scheduler {
                             self.set_current(Some(previous));
                         }
                     }
+                    // A task may legitimately re-elect itself in `schedule()`
+                    // (Linux does this whenever the running task wins again).
+                    // Nothing is suspended and nothing resumes: hand the wake
+                    // straight back so the guest continues where it parked.
+                    if previous == next && !previous_dead {
+                        self.shared.lock().stats.self_switches += 1;
+                        if let Some(wake) = wake {
+                            if wake.send(previous).is_err() {
+                                self.shared.lock().stats.wakes_dropped += 1;
+                            }
+                        }
+                        self.set_current(Some(next));
+                        progressed = true;
+                        continue;
+                    }
                     if previous_dead {
                         self.destroy_task(previous, TaskState::Cancelled, "previous_dead")?;
                     } else {
@@ -363,6 +403,10 @@ impl Scheduler {
                         }
                         task.transition(TaskState::Suspended)
                             .map_err(UnkernelError::SchedulerInvariant)?;
+                        debug_assert!(
+                            task.wake.is_none(),
+                            "task {previous} already held a wake slot"
+                        );
                         task.wake = wake;
                         self.shared.lock().stats.suspensions += 1;
                     }
@@ -383,6 +427,7 @@ impl Scheduler {
                             vec![Value::I64(previous), Value::I64(next)],
                         );
                         self.tasks.insert(next, Task::running(next, fut));
+                        self.task_started();
                         self.shared.lock().stats.forks += 1;
                     } else {
                         let task = self.tasks.get_mut(&next).ok_or_else(|| {
@@ -406,7 +451,6 @@ impl Scheduler {
                         self.shared.lock().stats.resumptions += 1;
                     }
                     self.set_current(Some(next));
-                    self.bump_live_tasks();
                     progressed = true;
                 }
                 SchedulerEvent::Yield { task } => {

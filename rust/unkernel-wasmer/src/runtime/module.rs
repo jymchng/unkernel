@@ -30,10 +30,11 @@ pub fn bundle_boot(module: &Module) -> BundleBoot {
             .custom_sections("unkernel.initrd")
             .next()
             .map(|s| s.to_vec()),
-        cmdline: module
-            .custom_sections("unkernel.cmdline")
-            .next()
-            .map(|s| String::from_utf8_lossy(&s).trim_end_matches('\0').to_string()),
+        cmdline: module.custom_sections("unkernel.cmdline").next().map(|s| {
+            String::from_utf8_lossy(&s)
+                .trim_end_matches('\0')
+                .to_string()
+        }),
         datadisk: module
             .custom_sections("unkernel.datadisk")
             .next()
@@ -43,9 +44,8 @@ pub fn bundle_boot(module: &Module) -> BundleBoot {
 
 /// Read and compile a kernel module.
 pub fn load(engine: &wasmer::Engine, path: &Path) -> Result<Module> {
-    let bytes = std::fs::read(path).map_err(|e| {
-        RuntimeError::Module(format!("cannot read {}: {e}", path.display()))
-    })?;
+    let bytes = std::fs::read(path)
+        .map_err(|e| RuntimeError::Module(format!("cannot read {}: {e}", path.display())))?;
     Module::new(engine, bytes).map_err(|e| RuntimeError::Module(format!("{}: {e}", path.display())))
 }
 
@@ -53,7 +53,7 @@ pub fn load(engine: &wasmer::Engine, path: &Path) -> Result<Module> {
 pub fn imported_memory_type(module: &Module) -> Option<MemoryType> {
     for import in module.imports() {
         if let wasmer::ExternType::Memory(ty) = import.ty() {
-            return Some(ty.clone());
+            return Some(*ty);
         }
     }
     None
@@ -67,7 +67,11 @@ pub fn imported_memory_type(module: &Module) -> Option<MemoryType> {
 /// (`js/core/kernel.ts:1151-1164`).  The declared import type must accept it:
 /// the host's minimum must be at least the module's minimum, and the host's
 /// maximum at most the module's maximum.
-pub fn host_memory(store: &mut wasmer::Store, module: &Module, mib: usize) -> Result<wasmer::Memory> {
+pub fn host_memory(
+    store: &mut wasmer::Store,
+    module: &Module,
+    mib: usize,
+) -> Result<wasmer::Memory> {
     let pages = (mib * 1024 * 1024 / 65536) as u32;
     match imported_memory_type(module) {
         Some(declared) if declared.shared => Err(RuntimeError::Config(
@@ -93,8 +97,9 @@ pub fn host_memory(store: &mut wasmer::Store, module: &Module, mib: usize) -> Re
                     f64::from(max) * 65536.0 / (1024.0 * 1024.0)
                 )));
             }
-            wasmer::Memory::new(store, MemoryType::new(pages, Some(pages), false))
-                .map_err(|e| RuntimeError::Config(format!("cannot allocate {mib} MiB of guest memory: {e}")))
+            wasmer::Memory::new(store, MemoryType::new(pages, Some(pages), false)).map_err(|e| {
+                RuntimeError::Config(format!("cannot allocate {mib} MiB of guest memory: {e}"))
+            })
         }
         None => Err(RuntimeError::Module(
             "the module does not import env.memory: not an Unkernel kernel".to_string(),
@@ -113,7 +118,10 @@ pub fn preopen_files(initrd: Option<Vec<u8>>) -> BTreeMap<String, Arc<Vec<u8>>> 
 
 /// Check that the module looks like the Unkernel kernel: the exports the
 /// runtime calls must exist with the expected types.
-pub fn check_kernel_exports(instance: &wasmer::Instance, store: &impl wasmer::AsStoreRef) -> Result<()> {
+pub fn check_kernel_exports(
+    instance: &wasmer::Instance,
+    store: &impl wasmer::AsStoreRef,
+) -> Result<()> {
     // `_start` takes nothing; `ret_from_fork(prev, next)` takes two i64 task
     // identifiers (verified against the shipped module).
     let expected: [(&str, usize); 2] = [("_start", 0), ("ret_from_fork", 2)];

@@ -23,8 +23,9 @@ pub const MAIN_TASK: TaskId = 0;
 pub const ROOT_TASK: TaskId = TaskId::MIN;
 
 /// A retained guest execution: one Wasmer async call = one coroutine stack.
-pub type ExecFuture =
-    std::pin::Pin<Box<dyn std::future::Future<Output = Result<Box<[wasmer::Value]>, RuntimeError>>>>;
+pub type ExecFuture = std::pin::Pin<
+    Box<dyn std::future::Future<Output = Result<Box<[wasmer::Value]>, RuntimeError>>>,
+>;
 
 /// Lifecycle of one Linux task inside the host.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

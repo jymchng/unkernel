@@ -24,7 +24,7 @@ use std::sync::{Arc, Mutex};
 
 use wasmer::{AsStoreMut, AsStoreRef};
 
-use crate::error::{Result, RuntimeError};
+use crate::error::Result;
 use crate::memory::GuestMemory;
 use crate::scheduler::SharedHandle;
 use crate::services::{Clock, Console, FdTable};
@@ -99,4 +99,3 @@ impl HostState {
             .unwrap_or(crate::scheduler::MAIN_TASK)
     }
 }
-

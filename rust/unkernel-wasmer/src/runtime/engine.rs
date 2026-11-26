@@ -7,7 +7,7 @@
 //! to the boot-time measurements.
 
 use wasmer::sys::{Cranelift, CraneliftOptLevel, NativeEngineExt};
-use wasmer::{Engine, sys::Features, sys::Target};
+use wasmer::{sys::Features, sys::Target, Engine};
 
 /// Build the engine used for both WAT fixtures and the real kernel.
 ///

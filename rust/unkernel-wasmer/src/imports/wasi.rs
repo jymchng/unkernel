@@ -43,10 +43,6 @@ pub const ERRNO_ROFS: i32 = 69;
 
 /// `EVENTTYPE_CLOCK`.
 const EVENTTYPE_CLOCK: u8 = 0;
-/// `EVENTTYPE_FD_READ`.
-const EVENTTYPE_FD_READ: u8 = 1;
-/// `EVENTTYPE_FD_WRITE`.
-const EVENTTYPE_FD_WRITE: u8 = 2;
 /// `SUBCLOCK_ABSTIME`.
 const SUBCLOCK_ABSTIME: u16 = 1;
 
@@ -92,6 +88,10 @@ pub fn sched_yield(shared: SharedHandle) -> impl Fn() -> Pin<Box<dyn Future<Outp
 }
 
 /// One parsed `poll_oneoff` subscription (`js/core/wasi.ts:256-273`).
+///
+/// Only `EVENTTYPE_CLOCK` (0) and the two fd kinds (1 = read, 2 = write) reach
+/// the readiness test; every other tag is handled as an ordinary fd, which is
+/// also what the JavaScript host does (`READY` has entries only for those).
 #[derive(Debug, Clone, Copy)]
 struct Subscription {
     userdata: u64,
@@ -115,8 +115,14 @@ struct PollEvent {
 /// Mirrors `js/core/wasi.ts:481-524`: return the ready events immediately, or
 /// suspend until the earliest clock deadline (or console input) and then return
 /// whatever became ready.
-pub fn poll_oneoff(
-) -> impl Fn(AsyncFunctionEnvMut<Arc<HostState>>, i32, i32, i32, i32) -> Pin<Box<dyn Future<Output = Result<i32, RuntimeError>>>>
+#[allow(clippy::type_complexity)]
+pub fn poll_oneoff() -> impl Fn(
+    AsyncFunctionEnvMut<Arc<HostState>>,
+    i32,
+    i32,
+    i32,
+    i32,
+) -> Pin<Box<dyn Future<Output = Result<i32, RuntimeError>>>>
        + Send
        + Sync
        + 'static {
@@ -162,14 +168,21 @@ pub fn poll_oneoff(
                         let handle = env.read().await;
                         handle.data().clock.monotonic_ns()
                     };
-                    let wait = deadline.saturating_sub(now);
+                    // Clamp: a hostile or buggy guest can pass an arbitrarily
+                    // large timeout, and `tokio::time::sleep` panics past its
+                    // internal maximum.  Waking early only costs a re-poll.
+                    let wait = deadline
+                        .saturating_sub(now)
+                        .min(Duration::from_secs(3600).as_nanos() as u64);
                     let sleep = tokio::time::sleep(Duration::from_nanos(wait));
                     tokio::pin!(sleep);
-                    loop {
-                        tokio::select! {
-                            _ = &mut sleep => break,
-                            _ = input_ready.notified() => break,
-                        }
+                    // A console wake ends the wait early even when the wake was
+                    // for another descriptor: the readiness re-check below
+                    // reports whatever actually became ready, and the kernel
+                    // simply polls again (`Kernel.wake` does the same).
+                    tokio::select! {
+                        _ = &mut sleep => {}
+                        _ = input_ready.notified() => {}
                     }
                 }
                 None => {
@@ -195,7 +208,7 @@ fn read_subscriptions(
     inp: i32,
     nsubs: i32,
 ) -> Result<Vec<Subscription>, RuntimeError> {
-    if nsubs < 0 || nsubs > 1024 {
+    if !(0..=1024).contains(&nsubs) {
         return Err(RuntimeError::new(format!(
             "implausible subscription count {nsubs}"
         )));

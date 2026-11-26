@@ -227,10 +227,10 @@ pub fn jit_free() -> impl Fn(i32) + Send + Sync {
 /// `js/core/kernel.ts:1063-1068` does.  Rust cannot capture a portable
 /// backtrace without a dependency, so the string names the runtime instead;
 /// the kernel only prints it on a panic.
-pub fn dump_stacktrace(
-) -> impl Fn(FunctionEnvMut<Arc<HostState>>, i64, i64) + Send + Sync {
+pub fn dump_stacktrace() -> impl Fn(FunctionEnvMut<Arc<HostState>>, i64, i64) + Send + Sync {
     move |mut env: FunctionEnvMut<Arc<HostState>>, buf: i64, max: i64| {
-        let text = b"unkernel-wasmer: guest requested a host stack trace (not captured by this runtime)\0";
+        let text =
+            b"unkernel-wasmer: guest requested a host stack trace (not captured by this runtime)\0";
         let n = text.len().min(max.max(1) as usize);
         let host = env.data().clone();
         if let Err(e) = host.write(&mut env, buf as u64, &text[..n]) {

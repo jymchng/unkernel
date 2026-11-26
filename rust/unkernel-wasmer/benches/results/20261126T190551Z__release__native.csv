@@ -1,0 +1,9 @@
+name,unit,n,min,median,p95,p99,max,mean,stddev,error
+boot.compile_ns,ns,5,7613328387.0,8673562602.0,10795545898.0,10795545898.0,10795545898.0,8829508955.8,1217863248.2940896,
+boot.setup_ns,ns,5,8587023568.0,9113977579.0,10204720130.0,10204720130.0,10204720130.0,9327022093.0,631277111.606119,
+boot.first_console_byte_ns,ns,5,8812246522.0,9561728952.0,10717112080.0,10717112080.0,10717112080.0,9745886991.0,799446456.8346385,
+boot.prompt_ns,ns,5,8812248846.0,9561731452.0,10717113482.0,10717113482.0,10717113482.0,9745888794.0,799446106.5307827,
+boot.memory_ns,ns,,,,,,,,,"Kernel::boot() creates the store, the guest memory, the import object and the instance in one call and returns only afterwards (src/runtime/kernel.rs:39); no timestamp is emitted at the memory boundary, so the memory phase cannot be isolated from outside the runtime"
+boot.instantiate_ns,ns,,,,,,,,,Kernel::boot() runs instantiation internally and returns only after it completes (src/runtime/kernel.rs:39); there is no pre-instantiation hook. `boot.setup_ns` measures the whole engine+memory+instantiate region and `boot.compile_ns` isolates compilation
+boot.start_ns,ns,,,,,,,,,the runtime does not timestamp the guest entry point: `Kernel::boot()` returns before the guest entry is called and `Kernel::run()` (src/runtime/kernel.rs:181) is a single await. `boot.prompt_ns` covers setup + guest execution up to the shell prompt
+boot.exit_ns,ns,,,,,,,,,"`Kernel::run(self)` consumes the kernel handle (src/runtime/kernel.rs:181), so no stop request can be issued while the guest is running; the only interruption path is dropping the run future, which is not the stop->exit transition the plan defines"

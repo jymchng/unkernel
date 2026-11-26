@@ -1,0 +1,39 @@
+{
+  "artifact": {
+    "bytes": 11318520,
+    "path": "/root/wasmer_projects/unkernel/rust/unkernel-wasmer/../../vendor/build/bundle/unkernel.wasm",
+    "present": true,
+    "sha256": "b6dc29bcb6980f6994f5845d16703d6f214f5efbccd55bd76163490ccf6938b7"
+  },
+  "build": {
+    "features": [],
+    "git_commit": "97bc263",
+    "profile": "release"
+  },
+  "contended": false,
+  "machine": {
+    "arch": "x86_64",
+    "cpu_model": "Intel Core Processor (Broadwell, no TSX, IBRS)",
+    "cpu_quota_cores": null,
+    "governor": "",
+    "kernel": "7.0.0-38-generic",
+    "loadavg_at_start": [
+      1.71,
+      2.12,
+      3.16
+    ],
+    "logical_cores": 8,
+    "os": "Ubuntu 26.04 LTS",
+    "physical_cores": 8,
+    "ram_kib": 24603192
+  },
+  "schema": "unkernel-bench-meta/v1",
+  "software": {
+    "backend_default": "cranelift",
+    "cargo": "cargo 1.96.0 (30a34c682 2026-05-25)",
+    "node": "v25.9.0",
+    "rustc": "rustc 1.96.0 (ac68faa20 2026-05-25)",
+    "wasmer": "7.5.0"
+  },
+  "timestamp_utc": "2026-11-26T19:05:51Z"
+}

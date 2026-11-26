@@ -84,6 +84,10 @@ pub struct SchedulerStats {
     pub max_live_tasks: u64,
     /// `sched_yield` calls.
     pub yields: u64,
+    /// `wasm_switch_to` calls where the kernel re-elected the running task.
+    pub self_switches: u64,
+    /// Wake-ups whose receiver was already gone (a destroyed task).
+    pub wakes_dropped: u64,
 }
 
 /// State shared between the driver loop and the host functions.

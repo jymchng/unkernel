@@ -8,7 +8,6 @@
 //! Every test runs the *real* Linux kernel: no fixture, no mock import.
 
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -19,10 +18,7 @@ fn bundle() -> Option<PathBuf> {
         "../../vendor/build/bundle/unkernel.wasm",
         "../../js/unkernel.wasm",
     ];
-    candidates
-        .iter()
-        .map(PathBuf::from)
-        .find(|p| p.exists())
+    candidates.iter().map(PathBuf::from).find(|p| p.exists())
 }
 
 macro_rules! kernel_path {
@@ -67,52 +63,37 @@ fn config(path: &Path) -> UnkernelConfig {
     }
 }
 
-/// The captured console output, decoded.
-struct Capture {
-    buffer: Arc<Mutex<Vec<u8>>>,
-    bytes: Arc<AtomicU32>,
-}
-
-impl Capture {
-    fn text(&self) -> String {
-        String::from_utf8_lossy(&self.buffer.lock().unwrap()).into_owned()
-    }
-    fn len(&self) -> u32 {
-        self.bytes.load(Ordering::SeqCst)
-    }
-}
-
-fn install_capture(kernel: &Kernel) -> Capture {
-    let buffer = kernel
+/// The console buffer of a buffered kernel.
+fn install_capture(kernel: &Kernel) -> Arc<Mutex<Vec<u8>>> {
+    kernel
         .console_output()
-        .expect("buffered consoles always expose their buffer");
-    let bytes = Arc::new(AtomicU32::new(0));
-    // Mirror the console through a tap: the host writes into the same buffer,
-    // so its length is the progress counter.
-    let tap = buffer.clone();
-    let counter = bytes.clone();
-    std::thread::spawn(move || loop {
-        let len = tap.lock().unwrap().len() as u32;
-        counter.store(len, Ordering::SeqCst);
-        std::thread::sleep(Duration::from_millis(5));
-    });
-    Capture { buffer, bytes }
+        .expect("buffered consoles always expose their buffer")
+}
+
+/// Decode the console buffer.
+fn text(buffer: &Arc<Mutex<Vec<u8>>>) -> String {
+    String::from_utf8_lossy(&buffer.lock().unwrap()).into_owned()
 }
 
 /// Boot the kernel and stop it once `ready` matches the console output, or
 /// after `budget`.
-async fn boot_until(kernel: Kernel, capture: &Capture, ready: impl Fn(&str) -> bool, budget: Duration) -> (String, Duration) {
+async fn boot_until(
+    kernel: Kernel,
+    capture: &Arc<Mutex<Vec<u8>>>,
+    ready: impl Fn(&str) -> bool,
+    budget: Duration,
+) -> (String, Duration) {
     let started = Instant::now();
     let mut handle: Option<Kernel> = Some(kernel);
     let poll = async {
         loop {
-            if ready(&capture.text()) {
+            if ready(&text(capture)) {
                 return;
             }
             if started.elapsed() > budget {
                 panic!(
                     "guest did not reach the expected state in {budget:?}; console so far:\n{}",
-                    capture.text()
+                    text(capture)
                 );
             }
             tokio::time::sleep(Duration::from_millis(20)).await;
@@ -123,12 +104,12 @@ async fn boot_until(kernel: Kernel, capture: &Capture, ready: impl Fn(&str) -> b
     tokio::select! {
         exit = guest.run() => {
             exit.expect("the kernel must not fail");
-            (capture.text(), started.elapsed())
+            (text(capture), started.elapsed())
         }
         _ = poll => {
             // Reaching the shell is the success condition; the driver loop is
             // still parked inside the guest, so returning here cancels it.
-            (capture.text(), started.elapsed())
+            (text(capture), started.elapsed())
         }
     }
 }
@@ -200,7 +181,10 @@ async fn boots_multiple_tasks_and_forks_processes() {
         stats.forks > 0,
         "the kernel must have forked at least one process: {stats:?}"
     );
-    assert!(stats.max_live_tasks >= 2, "at least two live tasks: {stats:?}");
+    assert!(
+        stats.max_live_tasks >= 2,
+        "at least two live tasks: {stats:?}"
+    );
     assert_eq!(stats.failures, 0, "no guest task may trap: {stats:?}");
 }
 
@@ -210,13 +194,19 @@ async fn rejects_a_non_kernel_module() {
     let dir = std::env::temp_dir().join("unkernel-wasmer-test");
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("not-a-kernel.wasm");
-    std::fs::write(&path, wat::parse_str("(module (func (export \"f\")))").unwrap()).unwrap();
+    std::fs::write(
+        &path,
+        wat::parse_str("(module (func (export \"f\")))").unwrap(),
+    )
+    .unwrap();
     match Kernel::boot(config(&path)) {
         Ok(_) => panic!("a plain module must not be accepted as a kernel"),
         Err(err) => assert!(
             matches!(
                 err,
-                RuntimeError::Module(_) | RuntimeError::UnresolvedImports(_) | RuntimeError::Export(_)
+                RuntimeError::Module(_)
+                    | RuntimeError::UnresolvedImports(_)
+                    | RuntimeError::Export(_)
             ),
             "unexpected error: {err}"
         ),
@@ -232,7 +222,9 @@ async fn rejects_an_impossible_memory_size() {
         Ok(_) => panic!("1 MiB must be rejected"),
         Err(err) => assert!(
             err.to_string().contains("64 MiB minimum")
-                || err.to_string().contains("below the module's declared minimum"),
+                || err
+                    .to_string()
+                    .contains("below the module's declared minimum"),
             "{err}"
         ),
     }

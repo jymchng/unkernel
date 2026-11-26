@@ -46,9 +46,9 @@ impl GuestMemory {
     /// the data.
     pub fn check_range(&self, store: &impl AsStoreRef, addr: u64, len: u64) -> Result<()> {
         let size = self.size(store);
-        let end = addr
-            .checked_add(len)
-            .ok_or_else(|| RuntimeError::GuestMemory(format!("pointer overflow at 0x{addr:x}+0x{len:x}")))?;
+        let end = addr.checked_add(len).ok_or_else(|| {
+            RuntimeError::GuestMemory(format!("pointer overflow at 0x{addr:x}+0x{len:x}"))
+        })?;
         if end > size {
             return Err(RuntimeError::GuestMemory(format!(
                 "out-of-bounds access at 0x{addr:x}..0x{end:x} (memory is 0x{size:x} bytes)"
@@ -70,9 +70,9 @@ impl GuestMemory {
     /// Copy `data` into guest memory.
     pub fn write(&self, store: &mut impl AsStoreMut, addr: u64, data: &[u8]) -> Result<()> {
         self.check_range(store, addr, data.len() as u64)?;
-        self.view(store)
-            .write(addr, data)
-            .map_err(|e| RuntimeError::GuestMemory(format!("write 0x{addr:x}..+{:#x}: {e}", data.len())))?;
+        self.view(store).write(addr, data).map_err(|e| {
+            RuntimeError::GuestMemory(format!("write 0x{addr:x}..+{:#x}: {e}", data.len()))
+        })?;
         Ok(())
     }
 

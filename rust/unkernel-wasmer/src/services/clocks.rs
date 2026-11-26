@@ -38,7 +38,10 @@ impl Clock {
     /// Monotonic nanoseconds since the clock was created.
     pub fn monotonic_ns(&self) -> u64 {
         let base = self.start.elapsed().as_nanos() as i64;
-        let offset = *self.mono_offset_ns.lock().unwrap_or_else(|e| e.into_inner());
+        let offset = *self
+            .mono_offset_ns
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
         (base + offset).max(0) as u64
     }
 
@@ -52,7 +55,10 @@ impl Clock {
 
     /// Move the guest's monotonic clock forward (snapshot restore support).
     pub fn advance_ns(&self, ns: i64) {
-        let mut offset = self.mono_offset_ns.lock().unwrap_or_else(|e| e.into_inner());
+        let mut offset = self
+            .mono_offset_ns
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
         *offset += ns;
     }
 }

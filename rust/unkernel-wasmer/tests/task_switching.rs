@@ -172,3 +172,63 @@ async fn the_trace_is_reproducible() {
         assert_eq!(trace[11], "C: finish");
     }
 }
+
+/// A task may re-elect itself: Linux's `schedule()` picks the running task
+/// again whenever nothing higher priority is runnable, so `wasm_switch_to`
+/// arrives with `prev == next`.  That must not suspend, must not destroy
+/// anything, and must hand the wake straight back.
+const SELF_SWITCH_WAT: &str = r#"
+(module
+  (import "env" "memory" (memory 1))
+  (import "unkernel" "wasm_switch_to"
+          (func $switch (param i64 i64 i32 i32) (result i64)))
+  (import "wasi_snapshot_preview1" "proc_exit" (func $exit (param i32)))
+  (import "test" "trace" (func $trace (param i32)))
+
+  (func (export "task_a") (result i32)
+    i32.const 1 call $trace
+    ;; prev == next: the kernel re-elected the running task.
+    i64.const 0 i64.const 0 i32.const 0 i32.const 0 call $switch
+    drop
+    i32.const 2 call $trace
+    i32.const 0 call $exit
+    unreachable)
+)
+"#;
+
+#[tokio::test(flavor = "current_thread")]
+async fn a_task_may_re_elect_itself() {
+    let shared = SharedHandle::new();
+    let trace = harness::new_trace();
+    let mut extra = ExtraImports::new(shared.clone(), trace);
+    extra.trace_suspends = false;
+    extra.wasi_proc_exit = true;
+    let fixture = Fixture::build(SELF_SWITCH_WAT, extra);
+
+    let scheduler = Scheduler::new(
+        shared.clone(),
+        fixture.store_async(),
+        fixture.function("task_a"),
+        fixture.function("task_a"),
+        ReturnPolicy::Fatal,
+    );
+
+    let exit = tokio::time::timeout(Duration::from_secs(10), scheduler.run())
+        .await
+        .expect("a self-switch must not deadlock")
+        .expect("a self-switch must not be an error");
+    let stats = shared.lock().stats;
+
+    assert_eq!(exit.code, 0);
+    assert_eq!(
+        fixture.trace(),
+        vec![1, 2],
+        "the guest must continue after the switch"
+    );
+    assert_eq!(stats.self_switches, 1);
+    assert_eq!(stats.suspensions, 0, "a self-switch must not park the task");
+    assert_eq!(
+        stats.cancellations, 0,
+        "a self-switch must not destroy anything"
+    );
+}

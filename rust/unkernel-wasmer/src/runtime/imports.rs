@@ -9,9 +9,7 @@
 
 use std::sync::Arc;
 
-use wasmer::{
-    Function, FunctionEnv, Imports, Instance, Memory, Module, Store, StoreAsync,
-};
+use wasmer::{Function, FunctionEnv, Imports, Instance, Memory, Module, Store, StoreAsync};
 
 use crate::error::{Result, RuntimeError};
 use crate::host::HostState;
@@ -133,8 +131,16 @@ pub fn build(
     );
 
     // --- devices: explicitly absent ---------------------------------------
-    imports.define("unkernel", "wasm_driver_fb_init", Function::new_typed(store, devices::fb_init()));
-    imports.define("unkernel", "wasm_driver_fb_mode", Function::new_typed(store, devices::fb_mode()));
+    imports.define(
+        "unkernel",
+        "wasm_driver_fb_init",
+        Function::new_typed(store, devices::fb_init()),
+    );
+    imports.define(
+        "unkernel",
+        "wasm_driver_fb_mode",
+        Function::new_typed(store, devices::fb_mode()),
+    );
     imports.define(
         "unkernel",
         "wasm_driver_fb_attach",
@@ -422,7 +428,24 @@ pub const IMPLEMENTED: &[(&str, &str)] = &[
     ("wasi_snapshot_preview1", "fd_filestat_get"),
 ];
 
+/// Imports this runtime implements that the shipped bundle does **not**
+/// declare.
+///
+/// `unkernel.wasm_stack_drop` exists in the kernel tree for builds that park a
+/// task and resume it on a fresh stack (SMP, and the `wasm64` variant); the
+/// single-CPU bundle in `vendor/build/bundle/unkernel.wasm` never imports it.
+/// It is implemented anyway because the module is a build artefact: an SMP or
+/// differently configured kernel would import it, and the scheduler tests
+/// exercise the path (`tests/task_cancellation.rs`).
+pub const EXTRA_PROVIDED: &[(&str, &str)] = &[("unkernel", "wasm_stack_drop")];
+
 /// Whether this runtime implements `module`/`name` (the memory import aside).
 pub fn provides(module: &str, name: &str) -> bool {
     IMPLEMENTED.contains(&(module, name))
+}
+
+/// Whether the name is provided even though the shipped kernel does not import
+/// it (see [`EXTRA_PROVIDED`]).
+pub fn is_extra(module: &str, name: &str) -> bool {
+    EXTRA_PROVIDED.contains(&(module, name))
 }

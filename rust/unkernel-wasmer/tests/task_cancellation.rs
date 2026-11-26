@@ -144,8 +144,6 @@ async fn run(wat: &str) -> Run {
     }
 }
 
-
-
 #[tokio::test(flavor = "current_thread")]
 async fn resuming_a_destroyed_task_is_an_invariant_violation() {
     // The fixture's trace markers are numeric for this test; use the raw run.
@@ -180,7 +178,12 @@ async fn dropping_one_task_leaves_the_others_runnable() {
     assert_eq!(run.stats.cancellations, 1);
     // A starts and parks; B starts, drops A, starts C; B resumes (3); C
     // resumes (5) untouched by A's destruction.
-    assert_eq!(run.trace, vec![1, 2, 4, 3, 5], "unexpected trace: {:#?}", run.trace);
+    assert_eq!(
+        run.trace,
+        vec![1, 2, 4, 3, 5],
+        "unexpected trace: {:#?}",
+        run.trace
+    );
 }
 
 #[tokio::test(flavor = "current_thread")]

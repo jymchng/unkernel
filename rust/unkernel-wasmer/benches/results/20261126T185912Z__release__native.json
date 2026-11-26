@@ -1,0 +1,593 @@
+{
+  "benchmarks": [
+    {
+      "inner_iters_per_sample": 20001,
+      "name": "switch.round_trip_ns",
+      "params": {
+        "backend": "cranelift",
+        "fixture": "tests/stress.rs::ping_pong_wat",
+        "ring": 2
+      },
+      "percentile_method": "nearest-rank",
+      "samples": [
+        3103.4361281935903,
+        7117.016249187541,
+        8599.59622018899,
+        7715.689415529224,
+        3310.538473076346,
+        9230.235088245588,
+        5342.9860506974655,
+        6290.113894305286,
+        3579.1706414679265,
+        5391.211339433028,
+        3344.230288485576,
+        6901.068246587671,
+        3467.023148842558,
+        5919.488525573722,
+        5205.38383080846,
+        5101.564621768912,
+        7303.069546522674,
+        3228.3571821408927,
+        5386.208589570521,
+        2841.6045197740114,
+        7408.539073046348,
+        3677.1646417679117,
+        5030.991250437478,
+        5215.400829958502,
+        5260.421878906055,
+        6837.836708164592,
+        6467.960001999899,
+        3729.320833958302,
+        5289.153442327884,
+        5249.65201739913,
+        7129.069446527674,
+        4004.954352282386,
+        6166.355082245887,
+        5805.286635668216,
+        4035.590520473976,
+        3489.5020248987553,
+        9068.582870856457,
+        9099.938003099845,
+        8219.442927853608,
+        10130.126893655317,
+        7897.738413079346,
+        8402.834258287086,
+        3928.489675516224,
+        4708.489175541223,
+        9591.868606569671,
+        4266.407479626018,
+        7180.633768311584,
+        3683.2766361681915,
+        3707.1110444477777,
+        6467.1305434728265,
+        3285.3615319234036,
+        8017.815309234538,
+        10633.002549872506,
+        6977.167241637918,
+        4021.590220488976,
+        7004.049097545123,
+        6916.899055047247,
+        5455.875606219689,
+        7081.963401829908,
+        5854.868556572172,
+        5398.779161041948,
+        6924.566971651418,
+        4172.528573571321,
+        5888.570671466427,
+        3306.5431728413582,
+        5327.363531823409,
+        5413.6650167491625,
+        5297.509324533773,
+        6585.166341682917,
+        9438.835258237088,
+        7516.19219039048,
+        4819.73611319434,
+        5906.92785360732,
+        9053.357132143392,
+        3209.3761311934404,
+        3191.908404579771,
+        7822.185090745463,
+        3512.8018599070047,
+        5098.3177841107945,
+        4969.887405629718,
+        7953.58012099395,
+        8753.098145092745,
+        8756.471276436178,
+        3373.484825758712,
+        4277.051647417629,
+        7482.687165641718,
+        8609.554822258888,
+        9423.713214339283,
+        4612.850157492126,
+        6741.737213139343,
+        6616.646167691615,
+        3399.470826458677,
+        7046.8477576121195,
+        10102.69616519174,
+        5571.181340932953,
+        4310.249487525623,
+        3212.8787560621968,
+        6098.128593570322,
+        7712.029498525074,
+        3662.4344782760863
+      ],
+      "stats": {
+        "max": 10633.002549872506,
+        "mean": 5953.4686325683715,
+        "median": 5571.181340932953,
+        "min": 2841.6045197740114,
+        "n": 100,
+        "p95": 9423.713214339283,
+        "p99": 10130.126893655317,
+        "stddev": 2006.074494965919
+      },
+      "unit": "ns",
+      "warmup_iters": 200
+    },
+    {
+      "correctness_check": {
+        "expected": 20001,
+        "observed": 20001,
+        "passed": true
+      },
+      "inner_iters_per_sample": 20001,
+      "name": "switch.one_way_ns",
+      "params": {
+        "backend": "cranelift",
+        "fixture": "tests/stress.rs::ping_pong_wat",
+        "ring": 2
+      },
+      "percentile_method": "nearest-rank",
+      "samples": [
+        1551.7180640967952,
+        3558.5081245937704,
+        4299.798110094495,
+        3857.844707764612,
+        1655.269236538173,
+        4615.117544122794,
+        2671.4930253487328,
+        3145.056947152643,
+        1789.5853207339633,
+        2695.605669716514,
+        1672.115144242788,
+        3450.5341232938354,
+        1733.511574421279,
+        2959.744262786861,
+        2602.69191540423,
+        2550.782310884456,
+        3651.534773261337,
+        1614.1785910704464,
+        2693.1042947852607,
+        1420.8022598870057,
+        3704.269536523174,
+        1838.5823208839558,
+        2515.495625218739,
+        2607.700414979251,
+        2630.2109394530275,
+        3418.918354082296,
+        3233.9800009999494,
+        1864.660416979151,
+        2644.576721163942,
+        2624.826008699565,
+        3564.534723263837,
+        2002.477176141193,
+        3083.1775411229437,
+        2902.643317834108,
+        2017.795260236988,
+        1744.7510124493776,
+        4534.291435428228,
+        4549.969001549923,
+        4109.721463926804,
+        5065.0634468276585,
+        3948.869206539673,
+        4201.417129143543,
+        1964.244837758112,
+        2354.2445877706114,
+        4795.934303284836,
+        2133.203739813009,
+        3590.316884155792,
+        1841.6383180840958,
+        1853.5555222238888,
+        3233.5652717364133,
+        1642.6807659617018,
+        4008.907654617269,
+        5316.501274936253,
+        3488.583620818959,
+        2010.795110244488,
+        3502.0245487725615,
+        3458.4495275236236,
+        2727.9378031098445,
+        3540.981700914954,
+        2927.434278286086,
+        2699.389580520974,
+        3462.283485825709,
+        2086.2642867856607,
+        2944.2853357332133,
+        1653.2715864206791,
+        2663.6817659117046,
+        2706.8325083745813,
+        2648.7546622668865,
+        3292.5831708414585,
+        4719.417629118544,
+        3758.09609519524,
+        2409.86805659717,
+        2953.46392680366,
+        4526.678566071696,
+        1604.6880655967202,
+        1595.9542022898854,
+        3911.0925453727314,
+        1756.4009299535023,
+        2549.1588920553972,
+        2484.943702814859,
+        3976.790060496975,
+        4376.549072546372,
+        4378.235638218089,
+        1686.742412879356,
+        2138.5258237088146,
+        3741.343582820859,
+        4304.777411129444,
+        4711.856607169641,
+        2306.425078746063,
+        3370.8686065696716,
+        3308.3230838458076,
+        1699.7354132293385,
+        3523.4238788060597,
+        5051.34808259587,
+        2785.5906704664767,
+        2155.1247437628117,
+        1606.4393780310984,
+        3049.064296785161,
+        3856.014749262537,
+        1831.2172391380432
+      ],
+      "stats": {
+        "max": 5316.501274936253,
+        "mean": 2976.7343162841858,
+        "median": 2785.5906704664767,
+        "min": 1420.8022598870057,
+        "n": 100,
+        "p95": 4711.856607169641,
+        "p99": 5065.0634468276585,
+        "stddev": 1003.0372474829595
+      },
+      "unit": "ns",
+      "warmup_iters": 200
+    },
+    {
+      "inner_iters_per_sample": 1,
+      "name": "boot.compile_ns",
+      "params": {
+        "kernel_bytes": 11318520
+      },
+      "percentile_method": "nearest-rank",
+      "samples": [
+        11852554155.0,
+        12877969618.0,
+        12122437789.0,
+        9855287164.0,
+        10576022615.0
+      ],
+      "stats": {
+        "max": 12877969618.0,
+        "mean": 11456854268.2,
+        "median": 11852554155.0,
+        "min": 9855287164.0,
+        "n": 5,
+        "p95": 12877969618.0,
+        "p99": 12877969618.0,
+        "stddev": 1220658659.44844
+      },
+      "unit": "ns",
+      "warmup_iters": 0
+    },
+    {
+      "inner_iters_per_sample": 1,
+      "name": "boot.setup_ns",
+      "params": {
+        "kernel_bytes": 11318520,
+        "memory_mib": 256,
+        "poll_resolution_ms": 1,
+        "prompt_pattern": "~ #"
+      },
+      "percentile_method": "nearest-rank",
+      "samples": [
+        8068008637.0,
+        11134897747.0,
+        11148497817.0,
+        8818253513.0,
+        8591061533.0,
+        9251635037.0,
+        9072991406.0,
+        10815112907.0,
+        9677969639.0,
+        8345153474.0
+      ],
+      "stats": {
+        "max": 11148497817.0,
+        "mean": 9492358171.0,
+        "median": 9072991406.0,
+        "min": 8068008637.0,
+        "n": 10,
+        "p95": 11148497817.0,
+        "p99": 11148497817.0,
+        "stddev": 1158077215.651704
+      },
+      "unit": "ns",
+      "warmup_iters": 1
+    },
+    {
+      "inner_iters_per_sample": 1,
+      "name": "boot.first_console_byte_ns",
+      "params": {
+        "kernel_bytes": 11318520,
+        "memory_mib": 256,
+        "poll_resolution_ms": 1,
+        "prompt_pattern": "~ #"
+      },
+      "percentile_method": "nearest-rank",
+      "samples": [
+        8302609454.0,
+        11500841542.0,
+        13957585258.0,
+        8981355324.0,
+        8988397955.0,
+        9520558017.0,
+        9296408904.0,
+        11149810195.0,
+        10302455119.0,
+        8541862000.0
+      ],
+      "stats": {
+        "max": 13957585258.0,
+        "mean": 10054188376.8,
+        "median": 9296408904.0,
+        "min": 8302609454.0,
+        "n": 10,
+        "p95": 13957585258.0,
+        "p99": 13957585258.0,
+        "stddev": 1735010951.0312057
+      },
+      "unit": "ns",
+      "warmup_iters": 1
+    },
+    {
+      "inner_iters_per_sample": 1,
+      "name": "boot.prompt_ns",
+      "params": {
+        "kernel_bytes": 11318520,
+        "memory_mib": 256,
+        "poll_resolution_ms": 1,
+        "prompt_pattern": "~ #"
+      },
+      "percentile_method": "nearest-rank",
+      "samples": [
+        8302611565.0,
+        11500843332.0,
+        13957587505.0,
+        8981357128.0,
+        8988399899.0,
+        9520559356.0,
+        9296410700.0,
+        11149812435.0,
+        10302456489.0,
+        8541863264.0
+      ],
+      "stats": {
+        "max": 13957587505.0,
+        "mean": 10054190167.3,
+        "median": 9296410700.0,
+        "min": 8302611565.0,
+        "n": 10,
+        "p95": 13957587505.0,
+        "p99": 13957587505.0,
+        "stddev": 1735011108.750781
+      },
+      "unit": "ns",
+      "warmup_iters": 1
+    },
+    {
+      "inner_iters_per_sample": 1,
+      "name": "mem.steady_kib",
+      "params": {
+        "note": "process-wide RSS of the whole harness, guest included",
+        "source": "/proc/self/status"
+      },
+      "percentile_method": "nearest-rank",
+      "samples": [
+        347544.0,
+        388520.0,
+        387060.0,
+        423984.0,
+        411800.0
+      ],
+      "stats": {
+        "max": 423984.0,
+        "mean": 391781.6,
+        "median": 388520.0,
+        "min": 347544.0,
+        "n": 5,
+        "p95": 423984.0,
+        "p99": 423984.0,
+        "stddev": 29272.972599310786
+      },
+      "unit": "KiB",
+      "warmup_iters": 0
+    },
+    {
+      "inner_iters_per_sample": 1,
+      "name": "mem.peak_kib",
+      "params": {
+        "note": "process-wide high-water mark of the whole harness",
+        "source": "/proc/self/status VmHWM"
+      },
+      "percentile_method": "nearest-rank",
+      "samples": [
+        382952.0,
+        388520.0,
+        388140.0,
+        423984.0,
+        423788.0
+      ],
+      "stats": {
+        "max": 423984.0,
+        "mean": 401476.8,
+        "median": 388520.0,
+        "min": 382952.0,
+        "n": 5,
+        "p95": 423984.0,
+        "p99": 423984.0,
+        "stddev": 20574.746734771732
+      },
+      "unit": "KiB",
+      "warmup_iters": 0
+    },
+    {
+      "error": "Kernel::boot() creates the store, the guest memory, the import object and the instance in one call and returns only afterwards (src/runtime/kernel.rs:39); no timestamp is emitted at the memory boundary, so the memory phase cannot be isolated from outside the runtime",
+      "name": "boot.memory_ns",
+      "unit": "ns"
+    },
+    {
+      "error": "Kernel::boot() runs instantiation internally and returns only after it completes (src/runtime/kernel.rs:39); there is no pre-instantiation hook. `boot.setup_ns` measures the whole engine+memory+instantiate region and `boot.compile_ns` isolates compilation",
+      "name": "boot.instantiate_ns",
+      "unit": "ns"
+    },
+    {
+      "error": "the runtime does not timestamp the guest entry point: `Kernel::boot()` returns before the guest entry is called and `Kernel::run()` (src/runtime/kernel.rs:181) is a single await. `boot.prompt_ns` covers setup + guest execution up to the shell prompt",
+      "name": "boot.start_ns",
+      "unit": "ns"
+    },
+    {
+      "error": "`Kernel::run(self)` consumes the kernel handle (src/runtime/kernel.rs:181), so no stop request can be issued while the guest is running; the only interruption path is dropping the run future, which is not the stop->exit transition the plan defines",
+      "name": "boot.exit_ns",
+      "unit": "ns"
+    },
+    {
+      "error": "a 4-task ring needs a guest that creates tasks; the scheduler's fixture surface (Scheduler::new) accepts exactly two entry points (`start` and `ret_from_fork`) and the harness has no import that spawns an additional task, so only the two-task ring is measurable",
+      "name": "switch.ring_4_ns",
+      "unit": "ns"
+    },
+    {
+      "error": "a 8-task ring needs a guest that creates tasks; the scheduler's fixture surface (Scheduler::new) accepts exactly two entry points (`start` and `ret_from_fork`) and the harness has no import that spawns an additional task, so only the two-task ring is measurable",
+      "name": "switch.ring_8_ns",
+      "unit": "ns"
+    },
+    {
+      "error": "a 16-task ring needs a guest that creates tasks; the scheduler's fixture surface (Scheduler::new) accepts exactly two entry points (`start` and `ret_from_fork`) and the harness has no import that spawns an additional task, so only the two-task ring is measurable",
+      "name": "switch.ring_16_ns",
+      "unit": "ns"
+    },
+    {
+      "error": "derived from switch.ring_{4,8,16}_ns, which cannot be measured (see those records); not computed from a single ring size",
+      "name": "switch.scale_slope",
+      "unit": "ns/task"
+    },
+    {
+      "error": "one ret_from_fork new-task creation through the child's first switch: no guest fixture exists that forks. The shipped kernel bundle does fork while booting, but the runtime exposes no per-fork timestamp, and there is no purpose-built fork fixture in this tree (tests/ covers task switching and cancellation only)",
+      "name": "fork.ns",
+      "unit": "ns"
+    },
+    {
+      "error": "task exit through stack drop and parent wakeup: no guest fixture exists that forks. The shipped kernel bundle does fork while booting, but the runtime exposes no per-fork timestamp, and there is no purpose-built fork fixture in this tree (tests/ covers task switching and cancellation only)",
+      "name": "exit.ns",
+      "unit": "ns"
+    },
+    {
+      "error": "a parent blocked in wait until the child is reaped: no guest fixture exists that forks. The shipped kernel bundle does fork while booting, but the runtime exposes no per-fork timestamp, and there is no purpose-built fork fixture in this tree (tests/ covers task switching and cancellation only)",
+      "name": "wait.ns",
+      "unit": "ns"
+    },
+    {
+      "error": "fork->exit cycles per second: no guest fixture exists that forks. The shipped kernel bundle does fork while booting, but the runtime exposes no per-fork timestamp, and there is no purpose-built fork fixture in this tree (tests/ covers task switching and cancellation only)",
+      "name": "churn.per_sec",
+      "unit": "per_sec"
+    },
+    {
+      "error": "the WASI imports are driven by the guest's own userspace inside the kernel bundle; the harness cannot issue a single syscall in isolation, and no fixture that calls one syscall in a loop exists in this tree",
+      "name": "syscall.path_open",
+      "unit": "ns"
+    },
+    {
+      "error": "the WASI imports are driven by the guest's own userspace inside the kernel bundle; the harness cannot issue a single syscall in isolation, and no fixture that calls one syscall in a loop exists in this tree",
+      "name": "syscall.fd_read",
+      "unit": "ns"
+    },
+    {
+      "error": "the WASI imports are driven by the guest's own userspace inside the kernel bundle; the harness cannot issue a single syscall in isolation, and no fixture that calls one syscall in a loop exists in this tree",
+      "name": "syscall.fd_write",
+      "unit": "ns"
+    },
+    {
+      "error": "the WASI imports are driven by the guest's own userspace inside the kernel bundle; the harness cannot issue a single syscall in isolation, and no fixture that calls one syscall in a loop exists in this tree",
+      "name": "syscall.clock_time_get",
+      "unit": "ns"
+    },
+    {
+      "error": "the WASI imports are driven by the guest's own userspace inside the kernel bundle; the harness cannot issue a single syscall in isolation, and no fixture that calls one syscall in a loop exists in this tree",
+      "name": "syscall.args_get",
+      "unit": "ns"
+    },
+    {
+      "error": "requires a purpose-built guest program (hot loop / SHA-256 / memcpy) compiled into a fixture; none exists in this tree",
+      "name": "cpu.loop_ns",
+      "unit": "ns"
+    },
+    {
+      "error": "requires a purpose-built guest program (hot loop / SHA-256 / memcpy) compiled into a fixture; none exists in this tree",
+      "name": "cpu.sha256_ns",
+      "unit": "ns"
+    },
+    {
+      "error": "requires a purpose-built guest program (hot loop / SHA-256 / memcpy) compiled into a fixture; none exists in this tree",
+      "name": "cpu.memcpy_ns",
+      "unit": "ns"
+    },
+    {
+      "error": "the runtime wrapper returns the wasmer `Memory` but exposes no accessor for its declared size going through the async store, so the guest linear-memory page count is not readable from the harness",
+      "name": "mem.guest_pages",
+      "unit": "pages"
+    }
+  ],
+  "meta": {
+    "artifact": {
+      "bytes": 11318520,
+      "path": "/root/.agenthicc/worktrees/unkernel/e59d9dc60ca4406a/vendor/build/bundle/unkernel.wasm",
+      "present": true,
+      "sha256": "b6dc29bcb6980f6994f5845d16703d6f214f5efbccd55bd76163490ccf6938b7"
+    },
+    "build": {
+      "features": [],
+      "git_commit": "7b3ea6d",
+      "profile": "release"
+    },
+    "contended": false,
+    "machine": {
+      "arch": "x86_64",
+      "cpu_model": "Intel Core Processor (Broadwell, no TSX, IBRS)",
+      "cpu_quota_cores": null,
+      "governor": "",
+      "kernel": "7.0.0-38-generic",
+      "loadavg_at_start": [
+        2.89,
+        3.86,
+        4.06
+      ],
+      "logical_cores": 8,
+      "os": "Ubuntu 26.04 LTS",
+      "physical_cores": 8,
+      "ram_kib": 24603192
+    },
+    "schema": "unkernel-bench-meta/v1",
+    "software": {
+      "backend_default": "cranelift",
+      "cargo": "cargo 1.96.0 (30a34c682 2026-05-25)",
+      "node": "v25.9.0",
+      "rustc": "rustc 1.96.0 (ac68faa20 2026-05-25)",
+      "wasmer": "7.5.0"
+    },
+    "timestamp_utc": "2026-11-26T18:59:12Z"
+  },
+  "profile": "release",
+  "run_id": "2026-11-26T18:59:12Z",
+  "schema": "unkernel-bench/v1",
+  "subject": "native"
+}

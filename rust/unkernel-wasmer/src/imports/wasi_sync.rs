@@ -53,14 +53,16 @@ pub fn random_get(
         let host = env.data().clone();
         let mut bytes = vec![0u8; len as usize];
         getrandom::fill(&mut bytes).map_err(|e| RuntimeError::new(format!("random_get: {e}")))?;
-        host.write(&mut env, buf as u32 as u64, &bytes).map_err(trap)?;
+        host.write(&mut env, buf as u32 as u64, &bytes)
+            .map_err(trap)?;
         Ok(ERRNO_SUCCESS)
     }
 }
 
 /// `clock_time_get(id, precision, time)`: write an `u64` nanosecond timestamp.
 pub fn clock_time_get(
-) -> impl Fn(FunctionEnvMut<Arc<HostState>>, i32, i64, i32) -> Result<i32, RuntimeError> + Send + Sync {
+) -> impl Fn(FunctionEnvMut<Arc<HostState>>, i32, i64, i32) -> Result<i32, RuntimeError> + Send + Sync
+{
     move |mut env: FunctionEnvMut<Arc<HostState>>, id: i32, _precision: i64, time: i32| {
         let id = id as u32;
         if id > CLOCK_THREAD_CPUTIME {
@@ -72,15 +74,16 @@ pub fn clock_time_get(
         } else {
             host.clock.monotonic_ns()
         };
-        host.write_u64(&mut env, time as u32 as u64, ns).map_err(trap)?;
+        host.write_u64(&mut env, time as u32 as u64, ns)
+            .map_err(trap)?;
         Ok(ERRNO_SUCCESS)
     }
 }
 
 /// `fd_write(fd, iovs, n, nwritten)`: the kernel's console output.
-pub fn fd_write() -> impl Fn(FunctionEnvMut<Arc<HostState>>, i32, i32, i32, i32) -> Result<i32, RuntimeError>
-       + Send
-       + Sync {
+pub fn fd_write(
+) -> impl Fn(FunctionEnvMut<Arc<HostState>>, i32, i32, i32, i32) -> Result<i32, RuntimeError> + Send + Sync
+{
     move |mut env: FunctionEnvMut<Arc<HostState>>, fd: i32, iovs: i32, n: i32, nwritten: i32| {
         let host = env.data().clone();
         let iovecs = read_iovecs(&host, &env, iovs, n)?;
@@ -97,15 +100,16 @@ pub fn fd_write() -> impl Fn(FunctionEnvMut<Arc<HostState>>, i32, i32, i32, i32)
             }
             total += len;
         }
-        host.write_u32(&mut env, nwritten as u32 as u64, total).map_err(trap)?;
+        host.write_u32(&mut env, nwritten as u32 as u64, total)
+            .map_err(trap)?;
         Ok(ERRNO_SUCCESS)
     }
 }
 
 /// `fd_read(fd, iovs, n, nread)`: console input, or a read of the initrd.
-pub fn fd_read() -> impl Fn(FunctionEnvMut<Arc<HostState>>, i32, i32, i32, i32) -> Result<i32, RuntimeError>
-       + Send
-       + Sync {
+pub fn fd_read(
+) -> impl Fn(FunctionEnvMut<Arc<HostState>>, i32, i32, i32, i32) -> Result<i32, RuntimeError> + Send + Sync
+{
     move |mut env: FunctionEnvMut<Arc<HostState>>, fd: i32, iovs: i32, n: i32, nread: i32| {
         let host = env.data().clone();
         let iovecs = read_iovecs(&host, &env, iovs, n)?;
@@ -158,7 +162,8 @@ pub fn fd_read() -> impl Fn(FunctionEnvMut<Arc<HostState>>, i32, i32, i32, i32) 
                 }
             }
         }
-        host.write_u32(&mut env, nread as u32 as u64, total).map_err(trap)?;
+        host.write_u32(&mut env, nread as u32 as u64, total)
+            .map_err(trap)?;
         Ok(ERRNO_SUCCESS)
     }
 }
@@ -185,8 +190,12 @@ pub fn args_get(
         let args = host.args.clone();
         let mut string_ptr = buf as u32 as u64;
         for (i, arg) in args.iter().enumerate() {
-            host.write_u32(&mut env, argv as u32 as u64 + 4 * i as u64, string_ptr as u32)
-                .map_err(trap)?;
+            host.write_u32(
+                &mut env,
+                argv as u32 as u64 + 4 * i as u64,
+                string_ptr as u32,
+            )
+            .map_err(trap)?;
             host.write(&mut env, string_ptr, arg).map_err(trap)?;
             string_ptr += arg.len() as u64;
         }
@@ -215,9 +224,19 @@ pub fn fd_prestat_get(
 
 /// `path_open(dirfd, ..., path, path_len, oflags, ..., opened)`: open an initrd
 /// file read-only.  Write flags are refused with `EROFS`; nothing is created.
-#[allow(clippy::too_many_arguments)]
-pub fn path_open(
-) -> impl Fn(FunctionEnvMut<Arc<HostState>>, i32, i32, i32, i32, i32, i64, i64, i32, i32) -> Result<i32, RuntimeError>
+#[allow(clippy::too_many_arguments, clippy::type_complexity)]
+pub fn path_open() -> impl Fn(
+    FunctionEnvMut<Arc<HostState>>,
+    i32,
+    i32,
+    i32,
+    i32,
+    i32,
+    i64,
+    i64,
+    i32,
+    i32,
+) -> Result<i32, RuntimeError>
        + Send
        + Sync {
     move |mut env: FunctionEnvMut<Arc<HostState>>,
@@ -244,7 +263,7 @@ pub fn path_open(
             .read(&env, path as u32 as u64, path_len.max(0) as usize)
             .map_err(trap)?;
         let name = String::from_utf8_lossy(&raw).to_string();
-        let name = name.trim_start_matches(|c| c == '.' || c == '/').to_string();
+        let name = name.trim_start_matches(['.', '/']).to_string();
         let mut fds = host.fds.lock().unwrap_or_else(|e| e.into_inner());
         if !matches!(fds.get(dirfd as u32), Some(Fd::Dir { .. })) {
             return Ok(if fds.get(dirfd as u32).is_some() {
@@ -265,13 +284,15 @@ pub fn path_open(
         }
         let fd = fds.open_file(data);
         drop(fds);
-        host.write_u32(&mut env, opened as u32 as u64, fd).map_err(trap)?;
+        host.write_u32(&mut env, opened as u32 as u64, fd)
+            .map_err(trap)?;
         Ok(ERRNO_SUCCESS)
     }
 }
 
 /// `fd_close(fd)`: only open files may be closed.
-pub fn fd_close() -> impl Fn(FunctionEnvMut<Arc<HostState>>, i32) -> Result<i32, RuntimeError> + Send + Sync {
+pub fn fd_close(
+) -> impl Fn(FunctionEnvMut<Arc<HostState>>, i32) -> Result<i32, RuntimeError> + Send + Sync {
     move |env: FunctionEnvMut<Arc<HostState>>, fd: i32| {
         let host = env.data().clone();
         let mut fds = host.fds.lock().unwrap_or_else(|e| e.into_inner());
@@ -313,7 +334,7 @@ fn read_iovecs(
     iovs: i32,
     n: i32,
 ) -> Result<Vec<(u32, u32)>, RuntimeError> {
-    if n < 0 || n > 1024 {
+    if !(0..=1024).contains(&n) {
         return Err(RuntimeError::new(format!("implausible iovec count {n}")));
     }
     let mut out = Vec::with_capacity(n as usize);

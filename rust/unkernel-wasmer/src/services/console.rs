@@ -18,8 +18,6 @@ enum Sink {
     Stdout,
     /// An in-memory buffer (tests and benchmarks).
     Buffer(Arc<Mutex<Vec<u8>>>),
-    /// Discard.
-    Null,
 }
 
 /// Console output, input and their readiness notifications.
@@ -73,7 +71,6 @@ impl Console {
                 .lock()
                 .unwrap_or_else(|e| e.into_inner())
                 .extend_from_slice(bytes),
-            Sink::Null => {}
         }
     }
 

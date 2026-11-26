@@ -25,16 +25,14 @@ pub async fn run(config: UnkernelConfig, timeout_secs: Option<u64>) -> Result<u8
     let shared = kernel.shared();
     let exit = match timeout_secs {
         None => kernel.run().await?,
-        Some(secs) => {
-            match tokio::time::timeout(Duration::from_secs(secs), kernel.run()).await {
-                Ok(result) => result?,
-                Err(_) => ExitInfo {
-                    code: 124,
-                    kind: ExitKind::Stopped,
-                    reason: format!("timeout after {secs}s"),
-                },
-            }
-        }
+        Some(secs) => match tokio::time::timeout(Duration::from_secs(secs), kernel.run()).await {
+            Ok(result) => result?,
+            Err(_) => ExitInfo {
+                code: 124,
+                kind: ExitKind::Stopped,
+                reason: format!("timeout after {secs}s"),
+            },
+        },
     };
 
     if exit.kind == ExitKind::Panic {
@@ -79,7 +77,10 @@ pub fn inspect(path: &Path) -> Result<u8> {
         ),
         None => println!("env.memory: missing (not an Unkernel kernel)"),
     }
-    println!("initrd: {} bytes", bundle.initrd.as_ref().map(|i| i.len()).unwrap_or(0));
+    println!(
+        "initrd: {} bytes",
+        bundle.initrd.as_ref().map(|i| i.len()).unwrap_or(0)
+    );
     println!(
         "cmdline: {:?}",
         bundle.cmdline.as_deref().unwrap_or("<none>")
@@ -88,7 +89,12 @@ pub fn inspect(path: &Path) -> Result<u8> {
     let imports: Vec<_> = module.imports().collect();
     println!("imports: {}", imports.len());
     for import in &imports {
-        println!("  {}.{}: {}", import.module(), import.name(), kind(&import.ty()));
+        println!(
+            "  {}.{}: {}",
+            import.module(),
+            import.name(),
+            kind(import.ty())
+        );
     }
     println!("exports: {}", module.exports().count());
 

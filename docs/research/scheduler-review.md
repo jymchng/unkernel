@@ -491,3 +491,57 @@ would have caught the above, in the style of `tests/task_switching.rs`:
   grow quadratically.
 * `stack_drop_before_first_switch_drops_the_boot_stack`: `StackDrop { task:
   boot_real_id }` before any `Switch`, assert the boot coroutine is gone.
+
+
+---
+
+## Resolution (what was changed after this review)
+
+Applied in the same change series, with the regression tests named:
+
+1. **Self-switch handled before the state machine** (§1.5) — a `Switch` with
+   `previous == next` now hands the wake straight back, keeps the task
+   `Running`, and is counted as `stats.self_switches`; it never parks or
+   destroys anything. Regression test:
+   `tests/task_switching.rs::a_task_may_re_elect_itself`.
+2. **Terminal entries reclaimed and the switch path de-quadraticed** (§4.1) —
+   `finish_task`/`destroy_task` now remove the entry through `task_ended`, and a
+   maintained `live_tasks` counter replaces the O(n) scan that ran on every
+   switch; the high-water mark is updated from the counter.
+3. **Polling cannot orphan the running task** (§4.3) — `poll_task` polls inside
+   `catch_unwind` and re-inserts the task before resuming the panic.
+4. **Wake-slot hygiene** (§2.1, §2.2) — `debug_assert!` before overwriting a
+   wake slot, and `stats.wakes_dropped` when a send finds the receiver gone.
+5. **Hostile timer values cannot panic the host** (§6) — the `poll_oneoff`
+   sleep is clamped to one hour; waking early only costs a re-poll.
+6. **Guest memory access from imports is now the documented Wasmer path** — all
+   synchronous imports take a `FunctionEnvMut` instead of relying on
+   `Store::with_current`, which does *not* work inside a guest call (it refuses
+   to hand out a second borrow while the coroutine holds one). This was found by
+   booting the real kernel, not by reading code; see §0's note on `HostState`.
+
+Deliberately **not** changed, with reasons:
+
+* **No liveness error in the `Some(id)` wait branch** (§1.4). The condition the
+  reviewer proposes would also fire for a legitimately idle guest (kernel parked
+  in `poll_oneoff` with no console input), which is the normal steady state of a
+  console-only machine. The runtime documents that it executes **one runnable
+  task at a time** (single-CPU kernel); under that invariant, a task that is
+  `Pending` with no queued event can only be waiting for its own host future,
+  which is exactly what the driver awaits.
+* **`switch_to` still parks forever during shutdown** (§1.3) rather than
+  returning an error. The driver checks `exit` at the top of every iteration and
+  drops the future, so the park is never observed; returning an error would emit
+  a spurious guest trap during a normal power-off.
+* **`Yield` remains an event that the driver only counts** (§6). It exists so
+  the guest's `sched_yield` genuinely yields control once; the event is the
+  observability hook, and folding it into `Switch` would misreport the kernel's
+  scheduling decisions.
+* **Blocking waits inside imports** (§6) are accepted: with one runnable task
+  there is nothing else to run while the console waits, and parking the guest
+  task behind a synthetic switch would add a layer the kernel does not need.
+
+The two `ROOT_TASK` concerns (§3) remain open as designed: adoption happens on
+the boot task's first switch, which is the only place the kernel reveals its
+`struct task_struct *`. A pre-first-switch `stack_drop` of the boot task would
+not be recognised; no kernel build observed does this.

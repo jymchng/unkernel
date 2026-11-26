@@ -31,3 +31,15 @@ serde_json = "1"
 [[bin]]
 name = "unkernel-wasmer"
 path = "src/main.rs"
+
+# Benchmark harness (see benches/README.md).  This is a plain binary with its
+# own `fn main`, not cargo's libtest bench harness: no `cargo bench`, no
+# nightly `#[bench]` attribute.  The source lives in `benches/native/` as the
+# plan requires; the `[[bin]]` entry only makes it runnable on stable Rust:
+#
+#     cargo run --release --bin unkernel-bench -- [OPTIONS]
+[[bin]]
+name = "unkernel-bench"
+path = "benches/native/harness.rs"
+test = false
+bench = false

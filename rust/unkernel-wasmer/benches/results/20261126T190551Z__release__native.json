@@ -1,0 +1,184 @@
+{
+  "benchmarks": [
+    {
+      "inner_iters_per_sample": 1,
+      "name": "boot.compile_ns",
+      "params": {
+        "kernel_bytes": 11318520
+      },
+      "percentile_method": "nearest-rank",
+      "samples": [
+        8092279423.0,
+        7613328387.0,
+        8972828469.0,
+        10795545898.0,
+        8673562602.0
+      ],
+      "stats": {
+        "max": 10795545898.0,
+        "mean": 8829508955.8,
+        "median": 8673562602.0,
+        "min": 7613328387.0,
+        "n": 5,
+        "p95": 10795545898.0,
+        "p99": 10795545898.0,
+        "stddev": 1217863248.2940896
+      },
+      "unit": "ns",
+      "warmup_iters": 0
+    },
+    {
+      "inner_iters_per_sample": 1,
+      "name": "boot.setup_ns",
+      "params": {
+        "kernel_bytes": 11318520,
+        "memory_mib": 256,
+        "poll_resolution_ms": 1,
+        "prompt_pattern": "~ #"
+      },
+      "percentile_method": "nearest-rank",
+      "samples": [
+        8587023568.0,
+        9702233559.0,
+        10204720130.0,
+        9113977579.0,
+        9027155629.0
+      ],
+      "stats": {
+        "max": 10204720130.0,
+        "mean": 9327022093.0,
+        "median": 9113977579.0,
+        "min": 8587023568.0,
+        "n": 5,
+        "p95": 10204720130.0,
+        "p99": 10204720130.0,
+        "stddev": 631277111.606119
+      },
+      "unit": "ns",
+      "warmup_iters": 1
+    },
+    {
+      "inner_iters_per_sample": 1,
+      "name": "boot.first_console_byte_ns",
+      "params": {
+        "kernel_bytes": 11318520,
+        "memory_mib": 256,
+        "poll_resolution_ms": 1,
+        "prompt_pattern": "~ #"
+      },
+      "percentile_method": "nearest-rank",
+      "samples": [
+        8812246522.0,
+        10409444733.0,
+        10717112080.0,
+        9561728952.0,
+        9228902668.0
+      ],
+      "stats": {
+        "max": 10717112080.0,
+        "mean": 9745886991.0,
+        "median": 9561728952.0,
+        "min": 8812246522.0,
+        "n": 5,
+        "p95": 10717112080.0,
+        "p99": 10717112080.0,
+        "stddev": 799446456.8346385
+      },
+      "unit": "ns",
+      "warmup_iters": 1
+    },
+    {
+      "inner_iters_per_sample": 1,
+      "name": "boot.prompt_ns",
+      "params": {
+        "kernel_bytes": 11318520,
+        "memory_mib": 256,
+        "poll_resolution_ms": 1,
+        "prompt_pattern": "~ #"
+      },
+      "percentile_method": "nearest-rank",
+      "samples": [
+        8812248846.0,
+        10409446080.0,
+        10717113482.0,
+        9561731452.0,
+        9228904110.0
+      ],
+      "stats": {
+        "max": 10717113482.0,
+        "mean": 9745888794.0,
+        "median": 9561731452.0,
+        "min": 8812248846.0,
+        "n": 5,
+        "p95": 10717113482.0,
+        "p99": 10717113482.0,
+        "stddev": 799446106.5307827
+      },
+      "unit": "ns",
+      "warmup_iters": 1
+    },
+    {
+      "error": "Kernel::boot() creates the store, the guest memory, the import object and the instance in one call and returns only afterwards (src/runtime/kernel.rs:39); no timestamp is emitted at the memory boundary, so the memory phase cannot be isolated from outside the runtime",
+      "name": "boot.memory_ns",
+      "unit": "ns"
+    },
+    {
+      "error": "Kernel::boot() runs instantiation internally and returns only after it completes (src/runtime/kernel.rs:39); there is no pre-instantiation hook. `boot.setup_ns` measures the whole engine+memory+instantiate region and `boot.compile_ns` isolates compilation",
+      "name": "boot.instantiate_ns",
+      "unit": "ns"
+    },
+    {
+      "error": "the runtime does not timestamp the guest entry point: `Kernel::boot()` returns before the guest entry is called and `Kernel::run()` (src/runtime/kernel.rs:181) is a single await. `boot.prompt_ns` covers setup + guest execution up to the shell prompt",
+      "name": "boot.start_ns",
+      "unit": "ns"
+    },
+    {
+      "error": "`Kernel::run(self)` consumes the kernel handle (src/runtime/kernel.rs:181), so no stop request can be issued while the guest is running; the only interruption path is dropping the run future, which is not the stop->exit transition the plan defines",
+      "name": "boot.exit_ns",
+      "unit": "ns"
+    }
+  ],
+  "meta": {
+    "artifact": {
+      "bytes": 11318520,
+      "path": "/root/wasmer_projects/unkernel/rust/unkernel-wasmer/../../vendor/build/bundle/unkernel.wasm",
+      "present": true,
+      "sha256": "b6dc29bcb6980f6994f5845d16703d6f214f5efbccd55bd76163490ccf6938b7"
+    },
+    "build": {
+      "features": [],
+      "git_commit": "97bc263",
+      "profile": "release"
+    },
+    "contended": false,
+    "machine": {
+      "arch": "x86_64",
+      "cpu_model": "Intel Core Processor (Broadwell, no TSX, IBRS)",
+      "cpu_quota_cores": null,
+      "governor": "",
+      "kernel": "7.0.0-38-generic",
+      "loadavg_at_start": [
+        1.71,
+        2.12,
+        3.16
+      ],
+      "logical_cores": 8,
+      "os": "Ubuntu 26.04 LTS",
+      "physical_cores": 8,
+      "ram_kib": 24603192
+    },
+    "schema": "unkernel-bench-meta/v1",
+    "software": {
+      "backend_default": "cranelift",
+      "cargo": "cargo 1.96.0 (30a34c682 2026-05-25)",
+      "node": "v25.9.0",
+      "rustc": "rustc 1.96.0 (ac68faa20 2026-05-25)",
+      "wasmer": "7.5.0"
+    },
+    "timestamp_utc": "2026-11-26T19:05:51Z"
+  },
+  "profile": "release",
+  "run_id": "2026-11-26T19:05:51Z",
+  "schema": "unkernel-bench/v1",
+  "subject": "native"
+}

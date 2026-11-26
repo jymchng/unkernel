@@ -5,8 +5,8 @@
 //! reports the same exit codes.
 
 use std::sync::atomic::AtomicU32;
-use std::time::Duration;
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use wasmer::{AsStoreAsync, FunctionEnv, Instance, Memory, Store, StoreAsync};
 
@@ -220,7 +220,7 @@ fn export(instance: &Instance, name: &str) -> Result<wasmer::Function> {
     instance
         .exports
         .get_function(name)
-        .map(|f| f.clone())
+        .cloned()
         .map_err(|_| RuntimeError::Export(format!("missing export {name}")))
 }
 
@@ -235,5 +235,9 @@ fn read_banner(instance: &Instance, store: &StoreAsync, memory: &Memory) -> Stri
         _ => return String::new(),
     };
     let guest = GuestMemory::new(memory.clone());
-    guest.read_cstr(&lock, addr, 512).unwrap_or_default().trim().to_string()
+    guest
+        .read_cstr(&lock, addr, 512)
+        .unwrap_or_default()
+        .trim()
+        .to_string()
 }

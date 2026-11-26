@@ -1,0 +1,33 @@
+[package]
+name = "unkernel-wasmer"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+description = "Native Rust/Wasmer execution backend for the Unkernel Linux WebAssembly kernel"
+license = "MIT"
+
+[dependencies]
+# Wasmer 7.5.0 with the experimental async API (hyphenated feature name; the
+# documentation calls it `experimental_async`).  Pinned: the async API is
+# explicitly experimental and its surface changes between releases.
+wasmer = { version = "=7.5.0", features = ["sys-default", "experimental-async"] }
+wat = "=1.263.0"
+futures = "0.3"
+tokio = { version = "1", features = ["rt", "macros", "time", "sync", "signal"] }
+clap = { version = "4", features = ["derive"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+thiserror = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+getrandom = "0.3"
+libc = "0.2"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["rt", "macros", "time", "sync", "signal", "test-util"] }
+serde_json = "1"
+
+
+[[bin]]
+name = "unkernel-wasmer"
+path = "src/main.rs"

@@ -10,3 +10,11 @@ web/.vercel/
 web/kernel/
 web/public/distros/
 tmp/
+.agenthicc/
+
+# Rust
+**/target/
+**/Cargo.lock
+
+# Rust build artefacts
+rust/**/target/

@@ -1,16 +1,18 @@
 // SPDX-License-Identifier: MIT
 // Copyright (C) 2026 Pooya Parsa <pooya@pi0.io>
 // /distros/<file>: how a distro image is answered, shared by the dev
-// server's middleware (vite.config.ts serveDistros()) and the built Node
+// server's middleware (scripts/kernel-plugin.ts serveDistros()) and the built Node
 // server's handler (server/distros.ts). The SDK (js/core/block.ts HttpBase,
 // strict) opens an image with one revalidating Range request for its first
 // 256 KiB (`cache: "no-cache"`), then reads the prefetch its distro header
 // asks for (a whole small image: one plain GET; else one Range request), its
-// background tier once the boot is quiet (4 MiB Range requests, one at a
-// time), read-ahead and lazy 256 KiB-aligned ranges, all with `cache: "force-cache"`: from the
-// browser's HTTP cache without asking again, each response's ETag compared
+// background tier once the guest reads in it (4 MiB Range requests, one at a
+// time), read-ahead and lazy 256 KiB-aligned ranges, with `cache: "force-cache"`: from the
+// browser's HTTP cache without asking again (each 4 MiB block at
+// `<image>?kwb=<n>`, an entry of its own, one request at a time; others
+// meanwhile with `cache: "no-store"`), each response's ETag compared
 // with the opening one's (a mismatch is fetched again with `cache:
-// "reload"`). So: the file as it is (erofs compresses inside; never
+// "reload"`). So: the file as it is, whatever the query (erofs compresses inside; never
 // content-encoded, so a 200's Content-Length is the image's size), one range
 // per request (206 with Content-Range; a malformed or multi-range header
 // gets the whole file, which the RFC allows), 416 for a range past the end,

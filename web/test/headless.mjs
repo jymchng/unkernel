@@ -5,7 +5,7 @@
 // (no npm dependencies; see lib.mjs).
 //
 //   node web/test/headless.mjs [--dev] [--chrome /path/to/chrome]
-//        [--shots DIR] [--only desktop,mobile,nojspi,fetch404,modfail,lowmem] [--lan-ip A.B.C.D] [--verbose]
+//        [--shots DIR] [--only NAME,...] [--lan-ip A.B.C.D] [--verbose]
 //
 // Runs against the built output (web/.output, `pnpm build:web` first), or
 // with --dev against the Vite dev server.
@@ -35,6 +35,7 @@
 //             SDK falls back to 128 MiB and the default image still boots to the shell
 //             and runs a command. (kwtest is not in release bundles, which
 //             the built page runs.)
+//   term-find, term-resize, term-resume: terminal integration (terminals.mjs).
 // Layout checks (nothing overflows or overlaps) run at both viewports. The
 // page is the desktop (components/App.tsx): #desktop with the windows, the
 // key bar (#keys) and the Dock (#dock) below it, the top bar (#topbar) over
@@ -46,9 +47,9 @@ import { mkdirSync } from "node:fs";
 import { networkInterfaces, tmpdir } from "node:os";
 import path from "node:path";
 import { findChrome, opt, openPage as open, sleep, startServer } from "./lib.mjs";
+import { terminalScenarios } from "./terminals.mjs";
 
 const shots = opt("shots", path.join(process.env.TMPDIR ?? tmpdir(), "unkernel-shots"));
-const only = opt("only", "desktop,mobile,nojspi,fetch404,modfail,lowmem").split(",");
 mkdirSync(shots, { recursive: true });
 
 function lanIp() {
@@ -144,9 +145,9 @@ const scenarios = {
 		if (!/Linux version/.test(await page.evaluate("KW.ui.diagText()"))) throw new Error("the kernel log has no \"Linux version\"");
 		console.log(`  ${s.match(/Booted in .*$/m)[0]}`);
 		const k = await page.evaluate("KW.config.kernelUrl");
-		if (!/\/unkernel(?!-smp)[^/]*\.wasm$/.test(k)) throw new Error(`the kernel is not the base bundle unkernel.wasm: ${k}`);
+		if (!/\/unkernel(?!-smp)[^/]*\.wasm(\.gz)?$/.test(k)) throw new Error(`the kernel is not the base bundle unkernel.wasm: ${k}`);
 		const distro = await page.evaluate("KW.config.distro?.url ?? ''");
-		if (!/^\/distros\/debian(-[0-9a-f]{16})?\.erofs$/.test(distro)) throw new Error(`the default distro is not the debian image: ${distro}`);
+		if (!/^(\/distros\/|https:\/\/\S+\/)debian(-[0-9a-f]{16})?\.erofs$/.test(distro)) throw new Error(`the default distro is not the debian image: ${distro}`);
 		console.log(`  kernel ${k}, distro ${distro}`);
 		// kwemu's JIT tier works here too (lowered kernel, page main thread): hot code gets compiled.
 		await page.evaluate(`globalThis.kernel.sendInput(${JSON.stringify("head -c 4000000 /dev/zero | sha256sum | cut -c1-16; echo jit-$((6*7))\r")})`);
@@ -214,6 +215,8 @@ const scenarios = {
 			// Suspend in the background: this device's default is the radio checked now; Ask before closing is on.
 			const autoDefault = document.querySelector("#opt-autosuspend input:checked")?.id;
 			check("opt-autosuspend-30", true); check("opt-askleave", false);
+			// Tailscale: off by default; its auth key is no setting (never in nextSettings()).
+			check("opt-tailscale", true); set("opt-tsauthkey", "tskey-auth-test", "input");
 			await tick();
 			const all = KW.ui.nextSettings(), wispShown = !$("opt-wisp-row").hidden, label = $("reboot").textContent;
 			net("off");
@@ -225,6 +228,7 @@ const scenarios = {
 			if (autoDefault) check(autoDefault, true);
 			check("opt-askleave", true);
 			check("opt-gl", false);
+			check("opt-tailscale", false); set("opt-tsauthkey", "", "input");
 			await tick();
 			return { before, all, wispShown, label, off, reset: KW.ui.nextSettings(), wispHidden: $("opt-wisp-row").hidden, cpus, distroDefault, autoDefault, workerDefault: KW.config.workerDefault, cpuNext: !KW.config.smpBlocked && KW.config.cpuSuggested || 1 };
 		})()`);
@@ -234,7 +238,7 @@ const scenarios = {
 		if (JSON.stringify(opts.before) !== JSON.stringify(opts.reset) || [...home.keys()].some((k) => k !== "worker" && k !== "cpus") || !opts.wispShown || !opts.wispHidden || opts.label !== "Reboot to apply"
 			|| q.get("mem") !== "64" || q.get("wisp") !== "wss://a.example/,wss://b.example/" || q.get("jit") !== "0" || q.get("verbose") !== "1"
 			|| q.get("append") !== "console=hvc0 rdinit=/bin/sh" || q.get("data") !== "0" || q.get("root") !== "initramfs" || q.get("worker") !== (opts.workerDefault ? null : "1") || q.get("cpus") !== (opts.cpus && opts.cpuNext !== 2 ? "2" : null) || opts.distroDefault !== "opt-distro-debian" || q.get("distro") !== "none" || opts.off.wisp !== "0"
-			|| opts.autoDefault !== "opt-autosuspend-0" || q.get("autosuspend") !== "30" || q.get("askleave") !== "0" || q.get("gl") !== "1")
+			|| opts.autoDefault !== "opt-autosuspend-0" || q.get("autosuspend") !== "30" || q.get("askleave") !== "0" || q.get("gl") !== "1" || q.get("tailscale") !== "1" || JSON.stringify(opts.all).includes("tskey-auth-test"))
 			throw new Error(`options do not map to the settings: ${JSON.stringify(opts)}`);
 		console.log(`  options -> ${q}`);
 		await page.click('#system [data-tab="log"]');
@@ -335,6 +339,8 @@ const scenarios = {
 		await page.tap("#tb-cc-system");
 		await page.waitFor(SYSTEM_OPEN, "System's window open");
 		await page.shot("mobile-system.png");
+		// A narrow window has its sections in a drawer (SplitView.tsx): open it first.
+		if (await page.evaluate("!!document.querySelector('#system .split-view[data-collapsed]')")) await page.tap("#system-menu");
 		await page.tap('#system [data-tab="log"]');
 		await page.shot("mobile-system-log.png");
 		// Copy diagnostics without the Clipboard API (insecure origin): textarea fallback.
@@ -400,8 +406,10 @@ const scenarios = {
 		console.log(`  state=${r.state} (${r.label}), allocated ${r.mem} MiB`);
 		if (r.state !== "running" || r.mem !== 128) throw new Error(`unexpected: ${JSON.stringify(r)}`);
 	},
+	...terminalScenarios(`http://127.0.0.1:${port}/`),
 };
 
+const only = opt("only", Object.keys(scenarios).join(",")).split(",");
 let failed = 0;
 try {
 	console.log(`chrome: ${chromePath}\nserver: ${server.kind}, http://127.0.0.1:${port}/ (LAN ${lan ?? "none found"})\nscreenshots: ${shots}`);

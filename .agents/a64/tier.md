@@ -8,7 +8,7 @@ decoder), `opexec.zig` (semantics, `runOps`), `tier.zig` (block hooks,
 `run`, coherence), `tier_tests.zig`.
 
 The block cache is ISA-neutral (`src/emu/kwemu.zig`, kwemu.md,
-Interpreter): `Cpu.lookupIn(D, pc)` with the 2-way block table, exec-TLB
+Interpreter): `Cpu.lookupIn(D, pc)` with the 4-way block table, exec-TLB
 generations, revalidation, the code-page filter and the op arena. `D` is
 the tier's hook type (`tier.Blocks`: `decode`, `validate`, `check` (pc
 alignment), `max_slots`). Everything that reads a block's ops goes
@@ -184,8 +184,9 @@ countdowns and compiled code across resets:
   ops `op_gone`), and a re-decode of the same pc and host goes on
   counting. Compiled blocks' ops are in the tenured ring, so their code
   survives.
-- The block table replaces the way with less countdown progress
-  (`jitcore.victim`); the survivor loses half its progress. Without this
+- The block table replaces an empty way, else the way with least
+  countdown progress (`jitcore.victim`; ties rotate); one surviving
+  counting way loses half its progress. Without this
   conflict evictions lost 420M instructions of progress per npm command,
   and evicted region members failed their checked entry 1.16M times.
 - The tenured part is a ring: a plain area that freed every module when
@@ -196,12 +197,26 @@ countdowns and compiled code across resets:
   ring).
 
 **Marking decoded code.** Every decode marks its 64-byte chunks in the
-code-page filter (`markCode`). The write TLB (1024 entries) is scanned
-only when a filter slot changes state: when a page becomes marked, when a
-slot becomes wild (two pages share it: it then marks every page hashing
-to it), or gets bits again after stores cleared them all; later fills see
-the slot as marked. Scanning on every mark was 12% of npm's busy host
-time (node's code spans far more pages than the filter's 4096 slots).
+page's mark (`markCode`; kwemu.md, Coherence). The page's write-TLB
+entries are flagged only when it gets its first marked chunk (or gets
+bits again after stores cleared them all), found through a reverse map
+from host page to write-TLB entries; later fills look the page up.
+Scanning the write TLB on every mark was 12% of npm's busy host time,
+and a scan per first chunk grew with the TLB (16384 entries: npm 18%
+slower, 2026-12-04). Marks are exact
+per page, 4096 in sets of 8 ways; a page that finds its set full evicts
+another page's mark and retires that page's generations (its blocks
+revalidate and mark again before they run). Every 255 stores that miss
+a page's marked chunks check whether an exec-TLB entry still maps the
+page; if none does, its marks go (kwemu.md, Coherence). The filter it replaced
+(2026-12-01) had 4096 direct-mapped slots, and a slot two pages shared
+was wild: it flagged the stores of every page hashing to it, and a store
+into one of its chunks retired every exec-TLB generation. In a stats
+build (`kwemu.Gx`) 99.5% of the code-store hits of `claude --help` were
+such wild hits, about 180K per run of Firefox's page load (`ff-page`),
+each followed by revalidations of every block run next; exact marks cut
+revalidations by 45-90% on node, Python, Perl and gcc rows and evict a
+mark 0-11 times per command.
 
 ## Invariants (the tests check them)
 
@@ -217,8 +232,13 @@ time (node's code spans far more pages than the filter's 4096 slots).
 ## Tests
 
 - `tier_tests.zig`: stores into the running block and into a cached block,
-  through a writable alias of an exec-only mapping, and into pages that
-  share a wild mark slot; a kernel rewrite with and without a flush; a COW
+  through a writable alias of an exec-only mapping, and into more code
+  pages than a mark set has ways; stale marks (a frame whose code is gone,
+  stored into as data: the marks go after the bound, compiled stores stop
+  handing back; a page with valid code keeps them, also under a self-loop
+  that stores into its own page and then rewrites itself; a nursery reset
+  marks only valid tenured blocks; one CPU dropping its marks while
+  another keeps them); a kernel rewrite with and without a flush; a COW
   copy; set_pgd; IC IVAU on this CPU, on another `kw_cpu` (fails without
   the epoch) and from another thread while the first CPU spins in kw_run;
   faults in a block and in the second half of a store pair; every budget

@@ -19,10 +19,8 @@
 #           and its extraction must equal STAGE (diff -r). Not
 #           -Eztailpacking together with -Efragments and -C131072: in
 #           erofs-utils 1.9.4 one file of Debian's (var/log/apt/eipp.log.xz,
-#           kept whole in the fragment) then reads back wrong. Not lz4 or
-#           lz4hc: on this kernel (flat vmalloc) reads of lz4-compressed
-#           files fail with ENOMEM, and lz4 images with -C do not mount;
-#           zstd works on the UP and SMP kernels. One algorithm per image: mkfs.erofs 1.9.4 crashes on
+#           kept whole in the fragment) then reads back wrong. zstd
+#           works on the UP and SMP kernels. One algorithm per image: mkfs.erofs 1.9.4 crashes on
 #           --compress-hints lines that name an algorithm index.
 #   ext4    mke2fs -d STAGE, then debugfs sets every inode's owner, mode and
 #           times from the stream (mktree.py --debugfs); no journal, no
@@ -49,14 +47,15 @@
 # between), with a warning.
 # A distro may name a warm set too: what the first commands a user types
 # after the prompt read ($KW_WARM_SCRIPT, set by its build.sh; Debian:
-# apt's binaries, libraries and srcpkgcache.bin), recorded in
+# apt's binaries and libraries), recorded in
 # guest/distro/NAME/warm-files by the same KW_DISTRO_TRACE=1 run (a second
-# traced boot that runs the script; the boot set's files and paths matching
-# $KW_WARM_EXCLUDE, a list of globs, left out; small files first, then
-# those over 1 MiB), plus $KW_WARM_FILES (files no offline trace reaches).
+# traced boot that runs the script; the boot set's files left out; small
+# files first, then those over 1 MiB), plus $KW_WARM_FILES (files no
+# offline trace reaches), without paths matching $KW_WARM_EXCLUDE (a list
+# of globs, applied to a recorded list too).
 # Its data follows the boot set's, also without tails in the packed inode,
 # and the header's `background` (the end of its data, rounded up to 1 MiB)
-# lets the SDK fetch it once the boot is done. No list: no warm set.
+# lets the SDK fetch it once the guest first reads in it. No list: no warm set.
 # It starts with the distro header (its format: js/core/distro.ts), in the
 # 1024 bytes before the superblock that erofs leaves unused, so the SDK
 # knows how much of it to fetch ahead over HTTP: an image of at most
@@ -211,9 +210,10 @@ distro_erofs() {
 	if [ -s "$boot" ]; then
 		for n in $KW_BOOT_FILES; do grep -qxF "$n" "$boot" || echo "$n" >> "$boot"; done
 		# The warm set without what the boot set has (a recorded list may
-		# be older than boot-files), plus its extra files.
+		# be older than boot-files or $KW_WARM_EXCLUDE), plus its extra files.
 		if [ -s "$warm" ] || [ -n "$KW_WARM_FILES" ]; then
-			{ cat "$warm" 2>/dev/null; printf '%s\n' $KW_WARM_FILES; } | awk 'NR == FNR { b[$0]; next } $0 != "" && !($0 in b) && !s[$0]++' "$boot" - > "$warm.tmp"
+			{ cat "$warm" 2>/dev/null; printf '%s\n' $KW_WARM_FILES; } | awk 'NR == FNR { b[$0]; next } $0 != "" && !($0 in b) && !s[$0]++' "$boot" - |
+				python3 -I -c 'import fnmatch, sys; g = sys.argv[1].split(); [print(p) for p in sys.stdin.read().split("\n") if p and not any(fnmatch.fnmatchcase(p, x) for x in g)]' "$KW_WARM_EXCLUDE" > "$warm.tmp"
 			mv "$warm.tmp" "$warm"
 		fi
 	fi
@@ -256,7 +256,7 @@ warm_files_header() {
 	printf '%s\n' "# What the first commands after the prompt read in the $1 image (the" \
 		"# warm set: KW_WARM_SCRIPT in its build.sh), past the boot set: these" \
 		"# files follow boot-files in $1.erofs, and the SDK fetches them in the" \
-		"# background once the boot is done (guest/lib/image.sh). Recorded by" \
+		"# background once the guest reads one (guest/lib/image.sh). Recorded by" \
 		"# KW_DISTRO_TRACE=1 guest/build.sh distro $1; do not edit by hand."
 }
 
@@ -358,8 +358,12 @@ distro_ext4() {
 	# Blocks: a first image with plenty of room tells how many the tree
 	# takes (mke2fs -d leaves all-zero blocks out, so the tree's own size
 	# says little), the second has that many plus $KW_EXT4_SLACK percent;
-	# should it not fit after all, a little more.
-	blocks=$(du -s -B4096 "$stage" | cut -f1)
+	# should it not fit after all, a little more. du counts the blocks the
+	# build's file system allocated, which compression (ZFS, btrfs) makes
+	# fewer, so the files' own sizes bound the first guess too.
+	blocks=$( { du -s -B4096 "$stage" | cut -f1
+		find "$stage" -type f -printf '%s\n' | awk '{ b += int(($1 + 4095) / 4096) } END { print b + 0 }'
+	} | sort -n | tail -1)
 	blocks=$((blocks + blocks / 4 + inodes / 16 + 4096))
 	distro_mke2fs "$stage" "$img" "$blocks" "$inodes" "$uuid" "$epoch" || exit 1
 	blocks=$(dumpe2fs -h "$img" 2>/dev/null | awk -F: '/^Block count/ { n = $2 } /^Free blocks/ { f = $2 } END { print n - f }')

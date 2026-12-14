@@ -18,7 +18,7 @@
 #                           every distro has it (RAM-resident: keep it
 #                           small): usr/bin/kwbox (guest/src/kwbox.c: the
 #                           guest tools kwtty, kw9p, kwvsock, kwshm, kwwasi,
-#                           kwcmd (guest/src/) and vtest-bridge
+#                           kwcmd, kwhotplug (guest/src/) and vtest-bridge
 #                           (gl/bridge/vtest-bridge.c, stream link only, the
 #                           guest GL forwarder that the SDK's `gl` option
 #                           starts) as one program), usr/sbin/kw-overlay,
@@ -47,7 +47,7 @@
 #                           and links into /kw/layer
 #
 # The kernel tests and benchmark (guest/src/test/) come as a second
-# archive (rdinit=/usr/bin/kwtest, abitest, kwbench): base-test.cpio always
+# archive (rdinit=/usr/bin/kwtest, abitest, kwbench, kwrec, kwcap): base-test.cpio always
 # has them, base.cpio too unless KW_RELEASE=1. Outputs go to
 # vendor/build/initramfs, or to $KW_BASE_OUT (guest/lib/env.sh).
 set -euo pipefail
@@ -92,7 +92,7 @@ if names != sorted(names):
     sys.exit("busybox: the applet names are not sorted")
 print("\n".join(names))
 EOF
-for a in sh mount umount pivot_root chroot dd tr init sed awk mountpoint udhcpc ip du sysctl hostname kill sleep head printf uname poweroff reboot halt; do
+for a in sh mount umount pivot_root chroot dd tr init sed awk mountpoint udhcpc ip du sysctl hostname kill sleep head printf uname poweroff reboot halt mkswap swapon; do
 	grep -qx "$a" "$out/base-applets" || { echo "base: busybox has no $a applet" >&2; exit 1; }
 done
 while read -r a; do ln -s busybox "$stage/bin/$a"; done < "$out/base-applets"
@@ -116,7 +116,7 @@ mkdir -p "$layer"/{data,etc/profile.d,usr/bin,usr/sbin,usr/lib/kw}
 # vtest clients to the host's renderer over kwvsock. binfmt_misc cannot
 # pass a TOOL, so kwwasi has a link of its own (relative: the layer is at
 # / in a distro's root).
-tools=(kwvsock kwshm kwtty kw9p kwwasi kwcmd)
+tools=(kwvsock kwshm kwtty kw9p kwwasi kwcmd kwhotplug)
 obj="$out/kwbox-obj"
 objs=()
 rm -rf "$obj"
@@ -171,7 +171,7 @@ echo "base id: base-$id"
 tstage="$out/base-test-root"
 rm -rf "$tstage"
 mkdir -p "$tstage/usr/bin"
-for t in kwtest kwbench; do
+for t in kwtest kwbench kwrec kwcap; do
 	"${cc_guest[@]}" -o "$tstage/usr/bin/$t" "$guest/src/test/$t.c"
 done
 "$zig" cc -target aarch64-linux-none -mcpu=generic -nostdlib -ffreestanding -static -O2 \
